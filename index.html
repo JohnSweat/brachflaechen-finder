@@ -142,7 +142,7 @@
 <div id="app">
   <aside id="panel">
     <h1>Brachflächen-Finder</h1>
-    <p class="sub">Verwilderte Grundstücke in Österreich am Bildschirm aufspüren: Luftbild, Kataster, Agrarförderung und Street View in einer Karte; in Wien auch Öffis, Widmung, Planungen und Energieanlagen. <span class="ver">Stand 24.11.2026</span></p>
+    <p class="sub">Verwilderte Grundstücke in Österreich am Bildschirm aufspüren: Luftbild, Kataster, Agrarförderung und Street View in einer Karte; in Wien auch Öffis, Widmung, Planungen und Energieanlagen. <span class="ver">Stand 02.12.2026</span></p>
     <div class="warn" id="offline" hidden><b>Das ist eine gespeicherte Kopie der Seite.</b> Als Datei geöffnet fehlen Grundstücksdaten und Kopieren, und neue Funktionen kommen nicht an. Bitte die Seite über den Link öffnen und dort zum Startbildschirm hinzufügen.<br><a class="btn" href="https://johnsweat.github.io/brachflaechen-finder/">Aktuelle Seite öffnen</a></div>
 
     <details class="card grp" id="help" open>
@@ -165,6 +165,7 @@
             <p><b>Grundkarte und Grenzen.</b> Luftbild und Karte von basemap.at, dem Kartendienst der Länder, mit Straßennamen, Hausnummern sowie Gemeinde- und Katastralgemeindegrenzen. Die Katastralgemeinde (KG) ist die Einheit, nach der Grundbuch und Kataster geordnet sind.</p>
             <p><b>Grundstücke.</b> Grenzen, Nummern und Nutzung aus dem Kataster des Vermessungsamts (BEV), tagesaktuell. Die Einstufung als Garten oder verbuscht ist oft Jahre alt; ein Garten, der am Luftbild zugewachsen ist, ist ein guter Hinweis.</p>
             <p><b>Luftbilder früher.</b> Esri Wayback zeigt frühere Stände der Esri-Luftbilder ab 2014 für ganz Österreich; das Flugdatum in Kartenmitte steht unter dem Regler. Für Wien gibt es zusätzlich die Luftbilder der Stadt, jedes Jahr ab 2014 und historische von 1938 bis 1992.</p>
+            <p><b>Pflanzenwuchs vom Satelliten.</b> Der NDVI (Vegetationsindex) aus Bildern des europäischen Satelliten Sentinel-2 (Copernicus) zeigt, wie dicht und grün der Bewuchs ist, in 10-m-Pixeln. Gewählt wird ein Monat aus den letzten rund 13 Monaten; je Ort zählt die wolkenärmste Aufnahme. Ein Acker ist nach dem Pflügen oder der Ernte kahl (grau oder braun), eine aufgelassene Wiese oder Brache bleibt den ganzen Sommer grün. Beim angeklickten Punkt steht der Verlauf über das Jahr. Die Werte sind ohne Korrektur der Atmosphäre gerechnet und deshalb etwas niedriger als in Fachkarten; Wolken und ihre Schatten können einzelne Monate verfälschen.</p>
             <p><b>Landwirtschaft.</b> INVEKOS zeigt Felder, die ein Betrieb bei der Agrarmarkt Austria für Förderungen gemeldet hat; Gärten, Wald und Bauland sind nie gemeldet. Der Agraratlas ergänzt Kultur, Bio-Flächen, gemeldete Brachen, Natura-2000-Schutzgebiete, Feuchtgebiete und Hangneigung. Eine gemeldete Brache ist bewusst stillgelegt und hat einen Bewirtschafter.</p>
             <p><b>Boden, Klima, Grundwasser.</b> Die Bodenkarte eBOD des Bundesforschungszentrums für Wald (BFW) zeigt für Äcker und Wiesen Bodenart, Wasserversorgung, Gründigkeit und die Eignung als Acker oder Grünland; „hochwertig“ heißt guter, tiefer Boden mit ausreichend Wasser. Sonne, Frost und Regen beim angeklickten Punkt sind Mittelwerte der letzten zehn Jahre aus Wetter-Reanalysen (Open-Meteo, Raster etwa 10 km), also für die Gegend und nicht für einen Hang oder Schatten. Grundwasser: Messstellen des Hydrographischen Dienstes (eHYD) mit Grundwasserkörper; die Messreihen stehen auf ehyd.gv.at.</p>
             <p><b>Wald und Wandern.</b> Der Waldentwicklungsplan (WEP) des Landwirtschaftsministeriums teilt das Land in Funktionsflächen und nennt die Leitfunktion des Waldes darin: Nutzung, Schutz (vor Steinschlag, Lawinen, Erosion), Wohlfahrt (Klima, Wasser, Luft) oder Erholung. Die dreistellige Wertziffer bewertet Schutz, Wohlfahrt und Erholung jeweils von 1 (gering) bis 3 (hoch). Wo Erholung hoch ist, sind Wege und Besucher zu erwarten. Schutzwald und Bannwald dürfen nur eingeschränkt genutzt werden. Die Wanderwege stammen aus OpenStreetMap (Waymarked Trails).</p>
@@ -315,6 +316,21 @@
         </div>
         <button type="button" class="ghost" id="wb-flip" style="margin-top:8px">Alt ↔ Neu umschalten</button>
         <p class="hint" id="wb-date">Aufnahmedatum: Schicht einschalten.</p>
+      </div>
+    </details>
+
+    <details class="card grp" id="ndvi-card">
+      <summary>Pflanzenwuchs vom Satelliten <span class="gcount"></span></summary>
+      <div class="gbody">
+        <div class="row"><input type="checkbox" id="l-ndvi"><label for="l-ndvi">Pflanzenwuchs, NDVI aus Sentinel-2 (ab Zoom 11)</label><span class="dot" data-dot="ndvi"></span></div>
+        <div class="ctl">
+          <label>Monat
+            <select id="ndvi-month"></select>
+          </label>
+          <label>Deckkraft <input type="range" id="ndvi-op" min="0" max="100" value="70"></label>
+        </div>
+        <div class="swl" id="ndvi-lg" style="margin:6px 0 4px"></div>
+        <p class="hint">Im Sommer kahle Flächen werden bewirtschaftet (gepflügt, geerntet) oder sind versiegelt. Was den ganzen Sommer grün bleibt, ist Wiese, Brache, Gebüsch oder Wald. Den Jahresverlauf zeigt der angeklickte Punkt.</p>
       </div>
     </details>
 
@@ -973,12 +989,13 @@
 
   // ---------- Status-Punkte ----------
   var stat = {}; // sourceId -> {ok, err}
-  var DOT_SOURCES = { base: ['ortho', 'grau'], wayback: ['wayback'], kataster: ['kataster'], invekos: ['invekos'], hq: ['hq'], agrar: ['agrar'], boden: ['boden'] };
+  var DOT_SOURCES = { base: ['ortho', 'grau'], wayback: ['wayback'], ndvi: ['ndvi'], kataster: ['kataster'], invekos: ['invekos'], hq: ['hq'], agrar: ['agrar'], boden: ['boden'] };
   Object.keys(W_RASTER).forEach(function (id) { DOT_SOURCES[id] = [id]; });
   function isOn(key) {
     if (key.indexOf('w-') === 0) return !!$(key) && $(key).checked;
     if (key === 'base') return document.querySelector('input[name=base]:checked').value !== 'none';
     if (key === 'wayback') return $('l-wayback').checked;
+    if (key === 'ndvi') return $('l-ndvi').checked;
     if (key === 'invekos') return $('l-invekos').checked;
     if (key === 'hq') return $('l-hq').checked;
     if (key === 'agrar') return HAS_AG;
@@ -1127,6 +1144,84 @@
   $('wb-release').addEventListener('change', function () { wb.current = this.value; wbApply(); });
   $('wb-op').addEventListener('input', function () { if (map.getLayer('wayback')) map.setPaintProperty('wayback', 'raster-opacity', this.value / 100); });
   fetch(WB_CONFIG).then(function (r) { return r.json(); }).then(wbFill).catch(function () { wbFill(WB_FALLBACK); });
+
+  // ---------- Pflanzenwuchs: NDVI aus Sentinel-2 (Esri "Sentinel-2 Views", frei ohne Schlüssel, etwa 13 Monate rückwirkend) ----------
+  var S2_IS = 'https://sentinel.arcgis.com/arcgis/rest/services/Sentinel2/ImageServer';
+  // Klassen für den NDVI am Oberrand der Atmosphäre (L1C): [Obergrenze, Farbe, Beschriftung]
+  var NDVI_CL = [[0.08, '#6b6b6b', 'kahl, versiegelt oder Wasser'], [0.15, '#a0522d', 'offener Boden'], [0.25, '#d9b26f', 'spärlich'],
+    [0.35, '#c7e66b', 'mäßig'], [0.45, '#5cb85c', 'dicht'], [1.01, '#1b6e2a', 'sehr dicht']];
+  var MONATE = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  function ndviClass(v) { for (var i = 0; i < NDVI_CL.length; i++) if (v < NDVI_CL[i][0]) return i; return NDVI_CL.length - 1; }
+  function hexRgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+  function ndviRule() {
+    var ranges = [], lo = -1;
+    NDVI_CL.forEach(function (c) { ranges.push(lo, c[0]); lo = c[0]; });
+    return JSON.stringify({ rasterFunction: 'Colormap', rasterFunctionArguments: {
+      Colormap: NDVI_CL.map(function (c, i) { return [i + 1].concat(hexRgb(c[1])); }),
+      Raster: { rasterFunction: 'Remap', rasterFunctionArguments: { InputRanges: ranges, OutputValues: NDVI_CL.map(function (c, i) { return i + 1; }), AllowUnmatched: false, Raster: { rasterFunction: 'NDVI Raw' } } }
+    }, outputPixelType: 'U8' });
+  }
+  // je Ort die wolkenärmste Szene des Monats
+  var S2_MOSAIC = JSON.stringify({ mosaicMethod: 'esriMosaicAttribute', sortField: 'cloudcover', sortValue: '0', ascending: true, where: 'cloudcover<0.2' });
+  // Monate als [Jahr, Monat 0–11], ältester zuerst: das Archiv reicht rund 13 Monate zurück
+  function ndviMonths(now) {
+    var y = now.getUTCFullYear(), m = now.getUTCMonth(), out = [];
+    for (var i = 12; i >= 0; i--) { var mm = m - i, yy = y + Math.floor(mm / 12); out.push([yy, ((mm % 12) + 12) % 12]); }
+    return out;
+  }
+  function ndviTime(ym) { return Date.UTC(ym[0], ym[1], 1) + ',' + (Date.UTC(ym[0], ym[1] + 1, 1) - 1); }
+  function ndviUrl(ym) {
+    return S2_IS + '/exportImage?f=image&format=png&bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&time=' + ndviTime(ym) +
+      '&mosaicRule=' + encodeURIComponent(S2_MOSAIC) + '&renderingRule=' + encodeURIComponent(ndviRule());
+  }
+  // NDVI an einem Punkt in einem Monat: { v: Wert, d: Aufnahmedatum } oder null, wenn keine Aufnahme
+  function ndviAt(lng, lat, ym, sig) {
+    var u = S2_IS + '/identify?f=json&geometryType=esriGeometryPoint&returnGeometry=false&returnCatalogItems=true&returnPixelValues=false&maxItemCount=1' +
+      '&geometry=' + encodeURIComponent(JSON.stringify({ x: lng, y: lat, spatialReference: { wkid: 4326 } })) + '&time=' + ndviTime(ym) +
+      '&mosaicRule=' + encodeURIComponent(S2_MOSAIC) + '&renderingRule=' + encodeURIComponent(JSON.stringify({ rasterFunction: 'NDVI Raw' }));
+    return fetchT(u, 25000, sig).then(json).then(function (j) {
+      var v = Number(j && j.value);
+      if (!j || j.value === 'NoData' || !isFinite(v)) return null;
+      var it = j.catalogItems && j.catalogItems.features && j.catalogItems.features[0], d = it && it.attributes && it.attributes.acquisitiondate;
+      return { v: v, d: d ? new Date(d) : null };
+    });
+  }
+  function ndviWord(v) { return v.toFixed(2).replace('.', ',') + ' (' + NDVI_CL[ndviClass(v)][2] + ')'; }
+  // Deutung des Jahresverlaufs; nur Monate April bis September zählen
+  function ndviTrend(list) {
+    var veg = list.filter(function (x) { return x.r && x.ym[1] >= 3 && x.ym[1] <= 8; }).map(function (x) { return x.r.v; });
+    if (veg.length < 3) return 'zu wenige wolkenfreie Sommeraufnahmen für eine Deutung';
+    var lo = Math.min.apply(null, veg), hi = Math.max.apply(null, veg);
+    if (hi < 0.15) return 'ganzjährig kahl: versiegelt, Schotter oder Wasser';
+    if (lo < 0.12) return 'im Sommer zeitweise kahl: wohl Acker (gepflügt oder geerntet), Baustelle oder Lager';
+    if (lo >= 0.25) return 'den ganzen Sommer bewachsen: Wiese, Brache, Gebüsch oder Wald, kein Umbruch zu sehen';
+    return 'den Sommer über schwach bewachsen: trockene Wiese, lückiger Bewuchs oder gemischte Fläche';
+  }
+  var ndvi = { ym: null };
+  (function () {
+    var sel = $('ndvi-month'), ms = ndviMonths(new Date()), pick = 0;
+    ms.forEach(function (ym, i) {
+      var o = document.createElement('option'); o.value = ym[0] + '-' + ym[1]; o.textContent = MONATE[ym[1]] + ' ' + ym[0] + (i === ms.length - 1 ? ' (bisher)' : ''); sel.appendChild(o);
+    });
+    // Vorauswahl: der jüngste Juli, sonst der jüngste Juni oder August, sonst der letzte volle Monat
+    pick = ms.length - 2;
+    for (var k = ms.length - 2; k >= 0; k--) if (ms[k][1] === 6) { pick = k; break; }
+    if (ms[pick][1] !== 6) for (var q = ms.length - 2; q >= 0; q--) if (ms[q][1] === 5 || ms[q][1] === 7) { pick = q; break; }
+    sel.selectedIndex = pick; ndvi.ym = ms[pick];
+    var lg = $('ndvi-lg');
+    NDVI_CL.forEach(function (c) { var sp = document.createElement('span'), i = document.createElement('i'); i.style.background = c[1]; sp.appendChild(i); sp.appendChild(document.createTextNode(c[2])); lg.appendChild(sp); });
+  })();
+  function ndviApply() {
+    if (map.getLayer('ndvi')) map.removeLayer('ndvi');
+    if (map.getSource('ndvi')) map.removeSource('ndvi');
+    if (!$('l-ndvi').checked) { paintDots(); return; }
+    resetStat('ndvi');
+    map.addSource('ndvi', { type: 'raster', tiles: [ndviUrl(ndvi.ym)], tileSize: 512, minzoom: 11, maxzoom: 15, attribution: 'Sentinel-2: Copernicus (ESA), über <a href="https://www.arcgis.com/home/item.html?id=fd61b9e0c69c4e14bebd50a9a968348c">Esri Sentinel-2 Views</a>' });
+    map.addLayer({ id: 'ndvi', type: 'raster', source: 'ndvi', minzoom: 11, paint: { 'raster-opacity': $('ndvi-op').value / 100 } }, 'hang');
+  }
+  $('l-ndvi').addEventListener('change', ndviApply);
+  $('ndvi-month').addEventListener('change', function () { var p = this.value.split('-'); ndvi.ym = [Number(p[0]), Number(p[1])]; ndviApply(); });
+  $('ndvi-op').addEventListener('input', function () { if (map.getLayer('ndvi')) map.setPaintProperty('ndvi', 'raster-opacity', this.value / 100); });
 
   // ---------- INVEKOS (WMS) ----------
   function ivApply() {
@@ -2074,6 +2169,20 @@
         lsTr.appendChild(lsA); lsTr.appendChild(lsB); box.appendChild(lsTr);
       });
     }
+    section('ndvi', 'Pflanzenwuchs vom Satelliten', function (box) {
+      var sym = ndvi.ym, ms = ndviMonths(new Date());
+      var all = Promise.all(ms.map(function (ym) { return ndviAt(cur.lng, cur.lat, ym, sig).then(function (r) { return { ym: ym, r: r }; }, function (e) { if (isAbort(e)) throw e; return { ym: ym, r: null, err: true }; }); }));
+      late('NDVI ' + MONATE[sym[1]] + ' ' + sym[0], all, function (list) {
+        var x = list.filter(function (x) { return x.ym[0] === sym[0] && x.ym[1] === sym[1]; })[0];
+        if (!x || !x.r) return 'keine wolkenarme Aufnahme in diesem Monat';
+        return ndviWord(x.r.v) + (x.r.d ? ', Aufnahme vom ' + x.r.d.toLocaleDateString('de-AT') : '');
+      }, box);
+      late('Verlauf (je Monat)', all, function (list) {
+        if (list.every(function (x) { return x.err; })) return 'nicht abrufbar';
+        return list.map(function (x) { return MONATE[x.ym[1]].slice(0, 3) + ' ' + (x.r ? x.r.v.toFixed(2).replace('.', ',') : '–'); }).join(' · ');
+      }, box);
+      late('Deutung', all, function (list) { return { t: ndviTrend(list), a: [['Copernicus Browser', 'https://browser.dataspace.copernicus.eu/?zoom=16&lat=' + cur.lat + '&lng=' + cur.lng]] }; }, box);
+    });
     section('wald', 'Öffis und Wald', function (box) {
       if (cur.lng > 15.9 && cur.lng < 16.9 && cur.lat > 47.8 && cur.lat < 48.6) {
         late('Öffi-Haltestellen bis 500 m', retry(function () { return nearStops(cur.lng, cur.lat, sig); }, sig), function (v) { return v; }, box);
