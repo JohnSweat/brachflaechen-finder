@@ -120,10 +120,62 @@
   #ins-form { border: 1px dashed var(--accent); border-radius: 8px; padding: 8px; margin: 6px 0; }
   .backup { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 4px; }
   #pt-search .links { margin-top: 4px; }
+  /* Seitenleiste: Kopf, Reiter, Ausblenden */
+  [hidden] { display: none !important; }
+  #panel { padding-top: 0; }
+  #ptop { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: 0 -16px 12px; padding: 12px 16px 0; border-bottom: 1px solid var(--line); }
+  .phead { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .phead h1 { flex: 1; min-width: 0; margin: 0; font-size: 17px; white-space: nowrap; }
+  .phead h1 .ver { display: block; font-weight: 400; letter-spacing: 0; }
+  button.icon { width: 34px; height: 34px; padding: 0; font-weight: 700; flex: none; }
+  button.icon[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+  #hide-btn { flex: none; height: 34px; font-size: 13px; font-weight: 600; padding: 0 9px; }
+  #hide-btn span { font-size: 17px; line-height: 1; }
+  .tabs { display: flex; margin: 10px -8px 0; }
+  .tabs button { flex: 1; background: none; border: 0; border-radius: 0; color: var(--muted); font-weight: 600; font-size: 13.5px; padding: 9px 2px 8px; border-bottom: 2.5px solid transparent; }
+  .tabs button[aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); }
+  .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .tb-n { font-weight: 500; font-size: 11.5px; color: var(--muted); }
+  #show-btn { position: absolute; top: 10px; left: 10px; z-index: 3; display: flex; align-items: center; gap: 8px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.25); border-radius: 10px; padding: 9px 13px 9px 11px; font-size: 14.5px; font-weight: 600; }
+  #show-btn .n { background: var(--accent); color: var(--accent-ink); border-radius: 999px; font-size: 12px; padding: 1px 8px; font-weight: 600; }
+  #show-btn span[aria-hidden] { font-size: 17px; line-height: 1; color: var(--accent); }
+  @media (min-width: 761px) {
+    body.panel-hidden #app { grid-template-columns: 1fr; }
+    body.panel-hidden #panel { display: none; }
+  }
+  /* Ebenen: Übersicht, Schnellansicht, Suche, Schalter */
+  .lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+  .act-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  button.linkbtn, button.exbtn { all: unset; cursor: pointer; color: var(--accent); font-size: 12.5px; }
+  button.linkbtn:focus-visible, button.exbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  #chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  #chips .hint { margin: 0; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #cfe0d6; background: #eef5f0; color: var(--ink); border-radius: 999px; padding: 3px 9px; font-size: 12.5px; line-height: 1.3; }
+  .chip i { width: 10px; height: 10px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.2); background: var(--off); }
+  .chip b { color: var(--muted); font-weight: 600; font-size: 14px; line-height: 1; }
+  .chip:hover { border-color: var(--accent); }
+  .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+  .presets button { background: #fff; color: var(--ink); border-color: var(--line); border-radius: 9px; padding: 7px; font-size: 12.5px; font-weight: 600; text-align: left; line-height: 1.25; }
+  .presets button span { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .presets button.on { border-color: var(--accent); background: #eef5f0; }
+  #lsearch { margin-bottom: 2px; }
+  #tab-layers > h2:first-of-type { margin-top: 12px; }
+  #tab-layers input[type=checkbox] { -webkit-appearance: none; appearance: none; order: 10; width: 32px; height: 18px; margin: 0 0 0 4px; border-radius: 999px; background: #cfcabd; position: relative; cursor: pointer; transition: background .15s; }
+  #tab-layers input[type=checkbox]::before { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .15s; }
+  #tab-layers input[type=checkbox]:checked { background: var(--accent); }
+  #tab-layers input[type=checkbox]:checked::before { transform: translateX(14px); }
+  #tab-layers input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #tab-layers .row label { font-weight: 400; }
+  .gbody p.hint.ex { display: none; }
+  .gbody.ex-on p.hint.ex { display: block; }
+  button.exbtn { display: inline-block; margin-top: 6px; }
+  .filtering .row.nohit { display: none; }
+  .filtering .gbody > :not(.row):not(.legend), .filtering .gbody > .legend > :not(.row) { display: none !important; }
+  .backup-card .backup { margin-top: 0; border-top: 0; padding-top: 0; }
   @media (max-width: 760px) {
     #app { display: block; height: 100vh; height: 100dvh; }
     #map { height: 100vh; height: 100dvh; }
-    #panel { position: fixed; left: 0; right: 0; bottom: 0; height: 62vh; height: 62dvh; z-index: 4; border-right: 0; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.25); transform: translateY(105%); transition: transform .2s; padding: 14px 14px calc(84px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+    #panel { position: fixed; left: 0; right: 0; bottom: 0; height: 62vh; height: 62dvh; z-index: 4; border-right: 0; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.25); transform: translateY(105%); transition: transform .2s; padding: 0 14px calc(84px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
     #panel.open { transform: none; }
     #toggle { display: block; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 4px 14px rgba(0,0,0,.35); padding: 11px 22px; border-radius: 999px; font-size: 16px; font-weight: 600; }
     select, input[type=text], input[type=search] { font-size: 16px; padding: 9px 10px; }
@@ -134,6 +186,12 @@
     #zoomhint { top: 12px; max-width: 72vw; text-align: center; }
     details.grp > summary { min-height: 46px; }
     table.kv button.sec { min-height: 38px; align-items: center; }
+    #hide-btn, #show-btn { display: none !important; }
+    #ptop { margin: 0 -14px 12px; padding: 12px 14px 0; }
+    #tab-layers input[type=checkbox] { width: 40px; height: 24px; }
+    #tab-layers input[type=checkbox]::before { width: 20px; height: 20px; }
+    #tab-layers input[type=checkbox]:checked::before { transform: translateX(16px); }
+    .tabs button { font-size: 15px; padding: 11px 2px 10px; }
     .sheet-open #toggle { left: auto; right: 10px; transform: none; bottom: calc(62vh + 10px); bottom: calc(62dvh + 10px); padding: 8px 16px; font-size: 14px; }
   }
 </style>
@@ -141,22 +199,37 @@
 <body>
 <div id="app">
   <aside id="panel">
-    <h1>Brachflächen-Finder</h1>
-    <p class="sub">Verwilderte Grundstücke in Österreich am Bildschirm aufspüren: Luftbild, Kataster, Agrarförderung und Street View in einer Karte; in Wien auch Öffis, Widmung, Planungen und Energieanlagen. <span class="ver">Stand 24.11.2026</span></p>
+    <div id="ptop">
+      <div class="phead">
+        <h1>Brachflächen-Finder <span class="ver">Stand 24.11.2026</span></h1>
+        <button type="button" class="ghost icon" id="help-btn" aria-label="Anleitung" aria-pressed="false" title="Anleitung und Erklärung der Schichten">?</button>
+        <button type="button" id="hide-btn" title="Seitenleiste ausblenden"><span aria-hidden="true">‹</span> Ausblenden</button>
+      </div>
+      <form id="qf" class="search"><input type="search" id="q" placeholder="Ort oder Adresse suchen" aria-label="Ort oder Adresse suchen" enterkeyhint="search"><button type="submit">Suchen</button></form>
+      <div id="results"></div>
+      <input type="file" id="bk-file" accept="application/json,.json" hidden>
+      <div class="tabs" role="tablist" aria-label="Bereiche">
+        <button type="button" role="tab" id="tb-layers" data-tab="layers" aria-controls="tab-layers">Ebenen <span class="tb-n" id="tb-layers-n"></span></button>
+        <button type="button" role="tab" id="tb-point" data-tab="point" aria-controls="tab-point">Punkt</button>
+        <button type="button" role="tab" id="tb-cand" data-tab="cand" aria-controls="tab-cand">Kandidaten</button>
+        <button type="button" role="tab" id="tb-lists" data-tab="lists" aria-controls="tab-lists">Listen <span class="tb-n" id="tb-lists-n"></span></button>
+      </div>
+    </div>
     <div class="warn" id="offline" hidden><b>Das ist eine gespeicherte Kopie der Seite.</b> Als Datei geöffnet fehlen Grundstücksdaten und Kopieren, und neue Funktionen kommen nicht an. Bitte die Seite über den Link öffnen und dort zum Startbildschirm hinzufügen.<br><a class="btn" href="https://johnsweat.github.io/brachflaechen-finder/">Aktuelle Seite öffnen</a></div>
 
-    <details class="card grp" id="help" open>
-      <summary>So gehst du vor</summary>
-      <div class="gbody">
+    <section class="pane" id="tab-help" role="tabpanel" aria-label="Anleitung" hidden>
+      <div class="card" id="help">
+        <p class="sub" style="margin-top:0">Verwilderte Grundstücke in Österreich am Bildschirm aufspüren: Luftbild, Kataster, Agrarförderung und Street View in einer Karte; in Wien auch Öffis, Widmung, Planungen und Energieanlagen.</p>
+        <p class="sub-h" style="margin-top:0"><b>So gehst du vor</b></p>
         <ol class="how">
-          <li><b>Suchen:</b> Ort oder Adresse eingeben. Eine Adresse oder Straße wird markiert wie ein Klick; die Daten stehen dann gleich darunter bei „Angeklickter Punkt“.</li>
-          <li><b>Hinzoomen:</b> Ab Zoom 14 erscheinen die Grundstücksgrenzen, ab Zoom 16 die Nummern. Unter „Karte“ schaltest du dazu, was du brauchst.</li>
+          <li><b>Suchen:</b> Ort oder Adresse eingeben. Eine Adresse oder Straße wird markiert wie ein Klick; die Daten stehen dann im Reiter „Punkt“.</li>
+          <li><b>Hinzoomen:</b> Ab Zoom 14 erscheinen die Grundstücksgrenzen, ab Zoom 16 die Nummern. Im Reiter „Ebenen“ schaltest du dazu, was du brauchst; „Ausblenden“ oben gibt der Karte den ganzen Platz.</li>
           <li><b>Verwilderung erkennen:</b> Bei „Luftbilder früher“ ein altes Bild einschalten und mit „Alt ↔ Neu“ vergleichen. Wo früher Beete waren und heute Gebüsch ist, kümmert sich niemand mehr.</li>
           <li><b>Bewirtschaftung prüfen:</b> Außerhalb des Orts „Landwirtschaft“ dazuschalten. Ist eine Wiese nicht mehr für Förderungen gemeldet, nutzt sie vermutlich niemand.</li>
           <li><b>Lage prüfen:</b> Beim angeklickten Punkt stehen Adresse, Grundstück und Hochwasser, in Wien auch die Widmung. Boden und Klima, Gemeinde und Ämter sowie Öffis und Wald klappst du bei Bedarf auf; was offen bleibt, lädt beim nächsten Punkt von selbst. Street View zeigt Zaun, Zufahrt und Briefkasten.</li>
           <li><b>Eigentümer finden:</b> Mit Katastralgemeinde und Einlagezahl bekommst du beim Bezirksgericht oder online einen Grundbuchauszug mit dem Eigentümer. Die Brief-Vorlage setzt alle Daten zum Grundstück ein.</li>
           <li><b>Merken:</b> Gute Funde kommen in die Merkliste; sie lässt sich als Tabelle für Excel speichern und mit „Sicherung speichern“ samt Inseraten auf ein anderes Gerät mitnehmen.</li>
-          <li><b>Automatisch suchen:</b> „Kandidaten im Ausschnitt“ listet verwilderte und nicht mehr gemeldete Flächen im sichtbaren Kartenausschnitt.</li>
+          <li><b>Automatisch suchen:</b> Der Reiter „Kandidaten“ listet verwilderte und nicht mehr gemeldete Flächen im sichtbaren Kartenausschnitt.</li>
         </ol>
         <details class="sub">
           <summary>Was die Kartenschichten zeigen</summary>
@@ -184,100 +257,24 @@
         </details>
         <p class="note">Punkt neben einer Schicht: grün = Daten kommen an, blau = lädt, gelb = teilweise, rot = der Server liefert nichts, grau = aus. Zahl neben einer Wien-Schicht: geladene Objekte.</p>
         <p class="note">Verwildert heißt nicht verfügbar. Fast jedes Grundstück hat einen Eigentümer. Alle Daten ohne Gewähr.</p>
+        <div class="links"><button type="button" class="ghost" id="help-close">Zurück zu den Ebenen</button></div>
       </div>
-    </details>
+    </section>
 
-    <form id="qf" class="search"><input type="search" id="q" placeholder="Ort oder Adresse suchen" aria-label="Ort oder Adresse suchen" enterkeyhint="search"><button type="submit">Suchen</button></form>
-    <div id="results"></div>
-    <input type="file" id="bk-file" accept="application/json,.json" hidden>
-
-    <h2>Angeklickter Punkt</h2>
-    <div class="card" id="point">
-      <p class="hint" id="pt-empty" style="margin-top:0">In die Karte klicken oder eine Adresse suchen: Dann stehen hier Adresse, Grundstücksnummer, Einlagezahl und Katastralgemeinde sowie die Links zu Street View und Kataster.</p>
-      <div id="pt-body" hidden>
-        <table class="kv" id="pt-table"></table>
-        <div class="links">
-          <button type="button" id="pt-save">Merken</button>
-          <button type="button" class="ghost" id="pt-copy">Daten kopieren</button>
-          <button type="button" class="ghost" id="pt-letter">Brief-Vorlage</button>
-          <button type="button" class="ghost" id="pt-ins">Inserat hier eintragen</button>
-        </div>
-        <div id="letter-box" hidden>
-          <textarea id="letter" rows="14" aria-label="Brief-Vorlage"></textarea>
-          <div class="links"><button type="button" class="ghost" id="letter-copy">Brief kopieren</button></div>
-          <p class="hint">Eckige Klammern ersetzen. Kommen Adresse oder Widmung noch nach, ergänzt sich der Brief selbst, solange du nichts geändert hast.</p>
-        </div>
-        <div class="links" id="pt-links"></div>
-        <div id="pt-search">
-          <p class="sub-h">Angebote zum Pachten und Mieten in der Gegend</p>
-          <div class="links" id="pt-search-links"></div>
-        </div>
-        <p class="hint">Mit Katastralgemeinde und Einlagezahl (EZ) bekommst du beim Bezirksgericht oder online einen Grundbuchauszug. Dort steht der Eigentümer.</p>
+    <section class="pane" id="tab-layers" role="tabpanel" aria-labelledby="tb-layers">
+      <div class="act-head"><span class="lbl">Eingeschaltet <span id="act-n"></span></span><button type="button" class="linkbtn" id="act-off">alle aus</button></div>
+      <div id="chips"><span class="hint" id="chips-none">Keine Ebene eingeschaltet.</span></div>
+      <p class="lbl">Schnellansicht</p>
+      <div class="presets">
+        <button type="button" data-preset="brache">Brachen finden<span>Kataster, Förderung, alt/neu</span></button>
+        <button type="button" data-preset="lage">Lage prüfen<span>Hochwasser, Lärm, Öffis</span></button>
+        <button type="button" data-preset="wien">Wien planen<span>Widmung, Bau, Verfahren</span></button>
       </div>
-    </div>
-
-    <details class="card grp" id="merk-card" open>
-      <summary>Merkliste <span id="merk-count"></span></summary>
-      <div class="gbody">
-        <p class="hint" id="merk-empty" style="margin-top:0">Noch nichts gemerkt. Parzelle antippen und „Merken" wählen. Die Liste bleibt nur in diesem Browser auf diesem Gerät.</p>
-        <div id="merk-list" class="list"></div>
-        <div class="links">
-          <button type="button" class="ghost" id="merk-csv">Als Tabelle speichern (CSV)</button>
-          <button type="button" class="ghost" id="merk-copy">Tabelle kopieren</button>
-        </div>
-        <p class="hint" id="merk-status"></p>
-        <div class="backup">
-          <p class="sub-h">Sicherung von Merkliste und Inseraten</p>
-          <div class="links" style="margin-top:4px">
-            <button type="button" class="ghost" data-bk="save">Sicherung speichern</button>
-            <button type="button" class="ghost" data-bk="load">Sicherung laden</button>
-          </div>
-          <p class="hint" data-bk="status">Alles liegt nur in diesem Browser. Löscht du die Browserdaten oder wechselst das Gerät, ist es weg. Die Sicherung ist eine Datei, die du aufheben und auf einem anderen Gerät wieder laden kannst. Beim Laden kommt nur dazu, was noch fehlt.</p>
-        </div>
-      </div>
-    </details>
-
-    <details class="card grp" id="ins-card">
-      <summary>Inserate und Leerstand <span id="ins-count" style="font-weight:400;color:var(--muted)"></span></summary>
-      <div class="gbody">
-        <p class="hint" style="margin-top:0">Angebote zum Pachten oder Mieten, die du auf willhaben, landwirt.com, in der Gemeindezeitung oder am Schwarzen Brett findest, hier als orange Punkte festhalten: Stelle in der Karte antippen, dann „Inserat hier eintragen“. Wo du suchen kannst, steht beim angeklickten Punkt unter „Angebote in der Gegend“.</p>
-        <div id="ins-form" hidden>
-          <div class="ctl">
-            <label>Was <input type="text" id="ins-title" placeholder="z. B. Presshaus mit Garten, 800 m²"></label>
-            <label>Link zum Inserat <input type="text" id="ins-url" inputmode="url" placeholder="https://…"></label>
-            <div class="ctl grid2" style="margin-top:0">
-              <label>Art
-                <select id="ins-kind"><option>Grund pachten</option><option>Haus oder Presshaus mieten</option><option>Hof mieten oder pachten</option><option>Leerstand (ohne Inserat)</option><option>Sonstiges</option></select>
-              </label>
-              <label>Preis <input type="text" id="ins-price" placeholder="z. B. 150 €/Monat"></label>
-            </div>
-            <label>Notiz <input type="text" id="ins-note" placeholder="z. B. Kontakt, Besichtigung"></label>
-          </div>
-          <p class="hint" id="ins-where"></p>
-          <div class="links"><button type="button" id="ins-save">Speichern</button><button type="button" class="ghost" id="ins-cancel">Abbrechen</button></div>
-        </div>
-        <p class="hint" id="ins-empty">Noch keine Inserate eingetragen. Sie bleiben nur in diesem Browser auf diesem Gerät.</p>
-        <div id="ins-list" class="list"></div>
-        <div class="links">
-          <button type="button" class="ghost" id="ins-csv">Als Tabelle speichern (CSV)</button>
-          <button type="button" class="ghost" id="ins-copy">Tabelle kopieren</button>
-        </div>
-        <p class="hint" id="ins-status"></p>
-        <div class="backup">
-          <p class="sub-h">Sicherung von Merkliste und Inseraten</p>
-          <div class="links" style="margin-top:4px">
-            <button type="button" class="ghost" data-bk="save">Sicherung speichern</button>
-            <button type="button" class="ghost" data-bk="load">Sicherung laden</button>
-          </div>
-          <p class="hint" data-bk="status">Eine Datei mit Merkliste und Inseraten, zum Aufheben oder für ein anderes Gerät.</p>
-        </div>
-        <p class="note">Inserate erscheinen nicht automatisch: willhaben und die anderen Börsen bieten keine offene Schnittstelle, und das automatische Auslesen verbieten ihre Nutzungsbedingungen. Für Leerstand gibt es in Niederösterreich keine offene Gesamtliste; manche Gemeinden und Regionen führen eigene Börsen, die Suche beim Punkt findet sie.</p>
-      </div>
-    </details>
-
+      <input type="search" id="lsearch" placeholder="Ebene finden, z. B. Lärm, Bus, Widmung" aria-label="Ebene finden" enterkeyhint="search">
+      <p class="hint" id="lsearch-none" hidden>Keine Ebene gefunden.</p>
     <h2>Karte: ganz Österreich</h2>
 
-    <details class="card grp">
+    <details class="card grp" id="base-card">
       <summary>Grundkarte und Grenzen <span class="gcount"></span></summary>
       <div class="gbody legend">
         <div class="row"><input type="radio" name="base" id="b-ortho" value="ortho" checked><label for="b-ortho">Luftbild aktuell</label><span class="dot" data-dot="base"></span></div>
@@ -307,14 +304,14 @@
       <summary>Luftbilder früher <span class="gcount"></span></summary>
       <div class="gbody">
         <div class="row"><input type="checkbox" id="l-wayback"><label for="l-wayback">Früheres Luftbild zeigen</label><span class="dot" data-dot="wayback"></span></div>
-        <div class="ctl">
+        <div class="ctl" data-dep="l-wayback">
           <label>Bild
             <select id="wb-release"><option>wird geladen…</option></select>
           </label>
           <label>Deckkraft <input type="range" id="wb-op" min="0" max="100" value="100"></label>
         </div>
-        <button type="button" class="ghost" id="wb-flip" style="margin-top:8px">Alt ↔ Neu umschalten</button>
-        <p class="hint" id="wb-date">Aufnahmedatum: Schicht einschalten.</p>
+        <button type="button" class="ghost" id="wb-flip" data-dep="l-wayback" style="margin-top:8px">Alt ↔ Neu umschalten</button>
+        <p class="hint" id="wb-date" data-dep="l-wayback">Aufnahmedatum: Schicht einschalten.</p>
       </div>
     </details>
 
@@ -322,7 +319,7 @@
       <summary>Landwirtschaft <span class="gcount"></span></summary>
       <div class="gbody">
         <div class="row"><input type="checkbox" id="l-invekos"><span class="sw" style="background:#228b22"></span><label for="l-invekos">Gemeldete Feldstücke, INVEKOS (ab Zoom 12)</label><span class="dot" data-dot="invekos"></span></div>
-        <div class="ctl">
+        <div class="ctl" data-dep="l-invekos">
           <label>Antragsjahr
             <select id="iv-select"><option value="inspire_feldstuecke_2021">2021</option></select>
           </label>
@@ -345,7 +342,7 @@
       <summary>Boden, Klima, Grundwasser <span class="gcount"></span></summary>
       <div class="gbody">
         <div class="row"><input type="checkbox" id="l-boden"><label for="l-boden">Bodenkarte eBOD (Äcker und Wiesen)</label><span class="dot" data-dot="boden"></span></div>
-        <div class="ctl">
+        <div class="ctl" data-dep="l-boden">
           <label>Zeigt
             <select id="boden-attr">
               <option value="ackerwert">Eignung als Acker (auch für Gemüse)</option>
@@ -358,7 +355,7 @@
           </label>
           <label>Deckkraft <input type="range" id="boden-op" min="0" max="100" value="55"></label>
         </div>
-        <div class="swl" id="boden-lg" style="margin:6px 0 4px"></div>
+        <div class="swl" id="boden-lg" data-dep="l-boden" style="margin:6px 0 4px"></div>
         <div class="row"><input type="checkbox" id="w-gw"><span class="sw pt" style="background:#2563eb"></span><label for="w-gw">Grundwasser-Messstellen (eHYD)</label><span class="dot" data-dot="w-gw"></span></div>
         <p class="hint">Beim angeklickten Punkt stehen Boden, Wasserhaushalt, Sonne, Frost und Regen sowie die nächste Grundwasser-Messstelle. Die Bodenkarte deckt nur Äcker und Wiesen ab; Wald, Gärten im Ort und Bauland sind nicht kartiert.</p>
       </div>
@@ -367,9 +364,8 @@
     <details class="card grp" id="wald-card">
       <summary>Wald und Wandern <span class="gcount"></span></summary>
       <div class="gbody legend">
-        <div class="row"><input type="checkbox" id="n-56b"><span class="sw" style="background:#2e7d4f"></span><label for="n-56b">Wald laut Kataster (ab Zoom 14)</label></div>
         <div class="row"><input type="checkbox" id="w-wep"><label for="w-wep">Waldentwicklungsplan: Leitfunktion des Waldes</label><span class="dot" data-dot="w-wep"></span></div>
-        <div class="swl"><span><i style="background:#107e00"></i>Nutzung</span><span><i style="background:#b51523"></i>Schutz</span><span><i style="background:#2e3785"></i>Wohlfahrt (Klima, Wasser, Luft)</span><span><i style="background:#f6f825"></i>Erholung</span></div>
+        <div class="swl" data-dep="w-wep"><span><i style="background:#107e00"></i>Nutzung</span><span><i style="background:#b51523"></i>Schutz</span><span><i style="background:#2e3785"></i>Wohlfahrt (Klima, Wasser, Luft)</span><span><i style="background:#f6f825"></i>Erholung</span></div>
         <div class="row"><input type="checkbox" id="w-schutzw"><label for="w-schutzw">Hinweiskarte Schutzwald</label><span class="dot" data-dot="w-schutzw"></span></div>
         <div class="row"><input type="checkbox" id="w-bannw"><label for="w-bannw">Bannwald</label><span class="dot" data-dot="w-bannw"></span></div>
         <div class="row"><input type="checkbox" id="w-wander"><span class="sw line" style="border-top-color:#d6001c"></span><label for="w-wander">Markierte Wanderwege</label><span class="dot" data-dot="w-wander"></span></div>
@@ -385,47 +381,31 @@
         <div class="row"><input type="checkbox" id="w-lbahn"><label for="w-lbahn">Bahnlärm, Mittel über 24 Stunden</label><span class="dot" data-dot="w-lbahn"></span></div>
         <div class="row"><input type="checkbox" id="w-lflug"><label for="w-lflug">Fluglärm, Mittel über 24 Stunden</label><span class="dot" data-dot="w-lflug"></span></div>
         <div class="row"><input type="checkbox" id="w-lind"><label for="w-lind">Lärm großer Industrieanlagen</label><span class="dot" data-dot="w-lind"></span></div>
-        <img class="lgimg" alt="Legende Lärm in Dezibel" loading="lazy" src="https://inspire.lfrz.gv.at/000804/ows?service=WMS&amp;version=1.3.0&amp;request=GetLegendGraphic&amp;format=image%2Fpng&amp;width=20&amp;height=20&amp;layer=2022_IPPC_24H_ZONEN_OE">
+        <img class="lgimg" data-dep="w-lstr w-lbahn w-lflug w-lind" alt="Legende Lärm in Dezibel" loading="lazy" src="https://inspire.lfrz.gv.at/000804/ows?service=WMS&amp;version=1.3.0&amp;request=GetLegendGraphic&amp;format=image%2Fpng&amp;width=20&amp;height=20&amp;layer=2022_IPPC_24H_ZONEN_OE">
         <div class="row"><input type="checkbox" id="w-ruhig"><label for="w-ruhig">Ruhige Gebiete laut Aktionsplan 2024</label><span class="dot" data-dot="w-ruhig"></span></div>
         <div class="row"><input type="checkbox" id="w-bbfix"><label for="w-bbfix">Breitband Festnetz</label><span class="dot" data-dot="w-bbfix"></span></div>
         <div class="row"><input type="checkbox" id="w-bbmob"><label for="w-bbmob">Mobilfunk-Versorgung</label><span class="dot" data-dot="w-bbmob"></span></div>
-        <div style="display:flex;flex-wrap:wrap"><img class="lgimg" alt="Legende Festnetz" loading="lazy" src="https://breitbandatlas.gv.at/images/fixed.png"><img class="lgimg" alt="Legende Mobilfunk" loading="lazy" src="https://breitbandatlas.gv.at/images/mobile.png"></div>
+        <div style="display:flex;flex-wrap:wrap" data-dep="w-bbfix w-bbmob"><img class="lgimg" alt="Legende Festnetz" loading="lazy" src="https://breitbandatlas.gv.at/images/fixed.png"><img class="lgimg" alt="Legende Mobilfunk" loading="lazy" src="https://breitbandatlas.gv.at/images/mobile.png"></div>
         <p class="hint">Die Lärmzonen erscheinen erst beim Hineinzoomen.</p>
       </div>
     </details>
 
-    <details class="card grp">
-      <summary>Kandidaten im Ausschnitt <span class="gcount"></span></summary>
-      <div class="gbody">
-        <p class="hint" style="margin-top:0">Ab Zoom 14 im sichtbaren Ausschnitt. Leere Felder bedeuten: kein Filter.</p>
-        <div class="ctl grid2">
-          <label>Mindestfläche (m²) <input type="text" inputmode="numeric" id="f-area" value="300"></label>
-          <label>Bahnhof höchstens (m) <input type="text" inputmode="numeric" id="f-rail" placeholder="z. B. 2000"></label>
-          <label>Bushaltestelle höchstens (m) <input type="text" inputmode="numeric" id="f-bus" placeholder="z. B. 600"></label>
-          <label>Wald höchstens (m) <input type="text" inputmode="numeric" id="f-wald" placeholder="z. B. 300"></label>
-        </div>
-        <div class="links"><button type="button" id="cand-run">Kandidaten suchen</button></div>
-        <p class="hint" id="cand-status"></p>
-        <div id="cand-list" class="list"></div>
-      </div>
-    </details>
-
     <h2>Karte: nur Wien</h2>
-    <p class="hint" style="margin:-2px 0 8px">Offene Daten der Stadt Wien; Öffis reichen ins Umland. Antippen eines Objekts zeigt Details bei „Angeklickter Punkt“.</p>
+    <p class="hint" style="margin:-2px 0 8px">Offene Daten der Stadt Wien; Öffis reichen ins Umland. Antippen eines Objekts zeigt Details im Reiter „Punkt“.</p>
 
     <details class="card grp">
       <summary>Öffis <span class="gcount"></span></summary>
       <div class="gbody legend">
         <div class="row"><input type="checkbox" id="w-ubahn"><span class="sw line" style="border-top-color:#e3000f"></span><label for="w-ubahn">U-Bahn</label><span class="cnt" data-cnt="w-ubahn"></span></div>
-        <div class="swl"><span><i style="background:#e3000f"></i>U1</span><span><i style="background:#a762a3"></i>U2</span><span><i style="background:#ee7d00"></i>U3</span><span><i style="background:#319f49"></i>U4</span><span><i style="background:#9d6930"></i>U6</span></div>
+        <div class="swl" data-dep="w-ubahn"><span><i style="background:#e3000f"></i>U1</span><span><i style="background:#a762a3"></i>U2</span><span><i style="background:#ee7d00"></i>U3</span><span><i style="background:#319f49"></i>U4</span><span><i style="background:#9d6930"></i>U6</span></div>
         <div class="row"><input type="checkbox" id="w-sbahn"><span class="sw line" style="border-top-color:#0a64ad"></span><label for="w-sbahn">S-Bahn und Regionalzüge</label><span class="cnt" data-cnt="w-sbahn"></span></div>
         <div class="row"><input type="checkbox" id="w-bim"><span class="sw line" style="border-top-color:#d1202f"></span><label for="w-bim">Straßenbahn</label><span class="cnt" data-cnt="w-bim"></span></div>
         <div class="row"><input type="checkbox" id="w-wlb"><span class="sw line" style="border-top-color:#00838f"></span><label for="w-wlb">Badner Bahn</label><span class="cnt" data-cnt="w-wlb"></span></div>
         <div class="row"><input type="checkbox" id="w-bus"><span class="sw line" style="border-top-color:#3d5a80"></span><label for="w-bus">Busse (ab Zoom 12)</label><span class="cnt" data-cnt="w-bus"></span></div>
-        <div class="swl"><span><i style="background:#3d5a80"></i>Stadtbus</span><span><i style="background:#a0522d"></i>Regionalbus</span></div>
+        <div class="swl" data-dep="w-bus"><span><i style="background:#3d5a80"></i>Stadtbus</span><span><i style="background:#a0522d"></i>Regionalbus</span></div>
         <div class="row"><input type="checkbox" id="w-nbus"><span class="sw dash" style="border-top-color:#222"></span><label for="w-nbus">Nacht- und Rufbusse (ab Zoom 12)</label><span class="cnt" data-cnt="w-nbus"></span></div>
         <div class="row"><input type="checkbox" id="w-halt"><span class="sw pt" style="background:#0b3d91"></span><label for="w-halt">Haltestellen mit Linien (ab Zoom 13)</label><span class="cnt" data-cnt="w-halt"></span></div>
-        <div class="swl"><span><i style="background:#0b3d91"></i>U-Bahn</span><span><i style="background:#0a64ad"></i>Zug</span><span><i style="background:#d1202f"></i>Straßenbahn</span><span><i style="background:#3d5a80"></i>Bus</span><span><i style="background:#a0522d"></i>Regionalbus</span></div>
+        <div class="swl" data-dep="w-halt"><span><i style="background:#0b3d91"></i>U-Bahn</span><span><i style="background:#0a64ad"></i>Zug</span><span><i style="background:#d1202f"></i>Straßenbahn</span><span><i style="background:#3d5a80"></i>Bus</span><span><i style="background:#a0522d"></i>Regionalbus</span></div>
       </div>
     </details>
 
@@ -443,9 +423,9 @@
       <summary>Rad <span class="gcount"></span></summary>
       <div class="gbody legend">
         <div class="row"><input type="checkbox" id="w-radweg"><span class="sw line" style="border-top-color:#15803d"></span><label for="w-radweg">Radwege nach Art (ab Zoom 14)</label><span class="cnt" data-cnt="w-radweg"></span></div>
-        <div class="swl"><span><i style="background:#15803d"></i>getrennt vom Autoverkehr</span><span><i style="background:#4ade80"></i>markiert</span><span><i style="background:#2563eb"></i>Radroute</span><span><i style="background:#a16207"></i>Gelände</span></div>
+        <div class="swl" data-dep="w-radweg"><span><i style="background:#15803d"></i>getrennt vom Autoverkehr</span><span><i style="background:#4ade80"></i>markiert</span><span><i style="background:#2563eb"></i>Radroute</span><span><i style="background:#a16207"></i>Gelände</span></div>
         <div class="row"><input type="checkbox" id="w-hrn"><span class="sw line" style="border-top-color:#f97316"></span><label for="w-hrn">Hauptradverkehrsnetz (ab Zoom 12)</label><span class="cnt" data-cnt="w-hrn"></span></div>
-        <div class="swl"><span><i style="background:#c2410c"></i>Basisroute</span><span><i style="background:#f97316"></i>Grundnetz</span><span><i style="background:#fdba74"></i>erweitertes Grundnetz</span></div>
+        <div class="swl" data-dep="w-hrn"><span><i style="background:#c2410c"></i>Basisroute</span><span><i style="background:#f97316"></i>Grundnetz</span><span><i style="background:#fdba74"></i>erweitertes Grundnetz</span></div>
         <div class="row"><input type="checkbox" id="w-radplan"><span class="sw dash" style="border-top-color:#ea580c"></span><label for="w-radplan">Hauptradverkehrsnetz, Planung</label><span class="cnt" data-cnt="w-radplan"></span></div>
       </div>
     </details>
@@ -466,7 +446,7 @@
       <summary>Was gebaut und geplant wird <span class="gcount"></span></summary>
       <div class="gbody legend">
         <div class="row"><input type="checkbox" id="w-baust"><span class="sw pt" style="background:#dc2626"></span><label for="w-baust">Baustellen mit Beginn und Ende</label><span class="cnt" data-cnt="w-baust"></span></div>
-        <div class="swl"><span><i style="background:#dc2626"></i>läuft</span><span><i style="background:#f59e0b"></i>beginnt bald</span><span>Datum ab Zoom 14</span></div>
+        <div class="swl" data-dep="w-baust"><span><i style="background:#dc2626"></i>läuft</span><span><i style="background:#f59e0b"></i>beginnt bald</span><span>Datum ab Zoom 14</span></div>
         <div class="row"><input type="checkbox" id="w-ubplan"><span class="sw dash" style="border-top-color:#00a3a6"></span><label for="w-ubplan">U-Bahn-Ausbau U2/U5 mit Stationen</label><span class="cnt" data-cnt="w-ubplan"></span></div>
         <div class="row"><input type="checkbox" id="w-bimplan"><span class="sw dash" style="border-top-color:#d1202f"></span><label for="w-bimplan">Neue Straßenbahnstrecken</label><span class="cnt" data-cnt="w-bimplan"></span></div>
         <div class="row"><input type="checkbox" id="w-strplan"><span class="sw dash" style="border-top-color:#b45309"></span><label for="w-strplan">Straßenplanung: Autobahn, Schnellstraße, Hauptstraße</label><span class="cnt" data-cnt="w-strplan"></span></div>
@@ -482,8 +462,8 @@
       <summary>Widmung und Bauverfahren <span class="gcount"></span></summary>
       <div class="gbody legend">
         <div class="row"><input type="checkbox" id="w-fwp"><label for="w-fwp">Flächenwidmungsplan (amtlich, farbig)</label><span class="dot" data-dot="w-fwp"></span></div>
-        <div class="ctl" style="margin:0 0 4px 24px"><label>Deckkraft <input type="range" id="w-fwp-op" min="0" max="100" value="60"></label></div>
-        <div class="swl"><span><i style="background:#ffa64c"></i>Wohngebiet</span><span><i style="background:#c08065"></i>Gemischtes Baugebiet</span><span><i style="background:#981a1b"></i>Geschäftsviertel</span><span><i style="background:#ffbfab"></i>Gartensiedlung</span><span><i style="background:#d980fe"></i>Betriebsbaugebiet</span><span><i style="background:#9a00ff"></i>Industriegebiet</span><span><i style="background:#cd9933"></i>Sondergebiet</span><span><i style="background:#fefacb"></i>Ländliches Gebiet</span><span><i style="background:#4dcca1"></i>Wald- und Wiesengürtel, Parkschutz</span><span><i style="background:#adff2e"></i>Erholung: Park, Kleingarten, Sport</span><span><i style="background:#a3ff74"></i>Friedhof</span><span><i style="background:#b3b3b3"></i>Verkehrsband</span></div>
+        <div class="ctl" data-dep="w-fwp" style="margin:0 0 4px 24px"><label>Deckkraft <input type="range" id="w-fwp-op" min="0" max="100" value="60"></label></div>
+        <div class="swl" data-dep="w-fwp"><span><i style="background:#ffa64c"></i>Wohngebiet</span><span><i style="background:#c08065"></i>Gemischtes Baugebiet</span><span><i style="background:#981a1b"></i>Geschäftsviertel</span><span><i style="background:#ffbfab"></i>Gartensiedlung</span><span><i style="background:#d980fe"></i>Betriebsbaugebiet</span><span><i style="background:#9a00ff"></i>Industriegebiet</span><span><i style="background:#cd9933"></i>Sondergebiet</span><span><i style="background:#fefacb"></i>Ländliches Gebiet</span><span><i style="background:#4dcca1"></i>Wald- und Wiesengürtel, Parkschutz</span><span><i style="background:#adff2e"></i>Erholung: Park, Kleingarten, Sport</span><span><i style="background:#a3ff74"></i>Friedhof</span><span><i style="background:#b3b3b3"></i>Verkehrsband</span></div>
         <div class="row"><input type="checkbox" id="w-fwpcode"><label for="w-fwpcode">Widmungs-Kürzel wie W1, SWW, EKL (ab Zoom 15)</label><span class="dot" data-dot="w-fwpcode"></span></div>
         <div class="row"><input type="checkbox" id="w-verf"><span class="sw" style="background:rgba(37,99,235,.35);border-color:#1e40af"></span><label for="w-verf">Widmungsverfahren mit öffentlicher Auflage</label><span class="cnt" data-cnt="w-verf"></span></div>
         <div class="row"><input type="checkbox" id="w-bausp"><span class="sw" style="background:rgba(220,38,38,.3);border-color:#991b1b"></span><label for="w-bausp">Bausperren</label><span class="cnt" data-cnt="w-bausp"></span></div>
@@ -495,16 +475,117 @@
       <summary>Strom, Energie, Industrie <span class="gcount"></span></summary>
       <div class="gbody legend">
         <div class="row"><input type="checkbox" id="w-energie"><span class="sw pt" style="background:#0ea5e9"></span><label for="w-energie">Kraftwerke und Energieanlagen, auch Windräder</label><span class="cnt" data-cnt="w-energie"></span></div>
-        <div class="swl"><span><i style="background:#0ea5e9"></i>Wind</span><span><i style="background:#f59e0b"></i>Sonne</span><span><i style="background:#1d4ed8"></i>Wasser</span><span><i style="background:#6b7280"></i>Gas</span><span><i style="background:#7c2d12"></i>Abfall</span><span><i style="background:#65a30d"></i>Biomasse, Deponiegas</span><span><i style="background:#db2777"></i>Abwärme, Wärmepumpe</span></div>
+        <div class="swl" data-dep="w-energie"><span><i style="background:#0ea5e9"></i>Wind</span><span><i style="background:#f59e0b"></i>Sonne</span><span><i style="background:#1d4ed8"></i>Wasser</span><span><i style="background:#6b7280"></i>Gas</span><span><i style="background:#7c2d12"></i>Abfall</span><span><i style="background:#65a30d"></i>Biomasse, Deponiegas</span><span><i style="background:#db2777"></i>Abwärme, Wärmepumpe</span></div>
         <div class="row"><input type="checkbox" id="w-pv"><span class="sw pt" style="background:#fbbf24"></span><label for="w-pv">Geförderte PV-Anlagen ab 100 kWp</label><span class="cnt" data-cnt="w-pv"></span></div>
         <div class="row"><input type="checkbox" id="w-indw"><span class="sw" style="background:#9a00ff"></span><label for="w-indw">Industrie- und Betriebsbaugebiete laut Widmung</label><span class="cnt" data-cnt="w-indw"></span></div>
         <div class="row"><input type="checkbox" id="w-indr"><span class="sw" style="background:#b91c1c"></span><label for="w-indr">Tatsächlich genutzt: Industrie, Energie, Deponie, Lager, Militär</label><span class="cnt" data-cnt="w-indr"></span></div>
-        <div class="swl"><span><i style="background:#b91c1c"></i>Industrie, Gewerbe</span><span><i style="background:#f59e0b"></i>Energieversorgung</span><span><i style="background:#78350f"></i>Kläranlage, Deponie</span><span><i style="background:#475569"></i>Logistik, Lager</span><span><i style="background:#4d7c0f"></i>Militär</span></div>
+        <div class="swl" data-dep="w-indr"><span><i style="background:#b91c1c"></i>Industrie, Gewerbe</span><span><i style="background:#f59e0b"></i>Energieversorgung</span><span><i style="background:#78350f"></i>Kläranlage, Deponie</span><span><i style="background:#475569"></i>Logistik, Lager</span><span><i style="background:#4d7c0f"></i>Militär</span></div>
       </div>
     </details>
+    </section>
+
+    <section class="pane" id="tab-point" role="tabpanel" aria-labelledby="tb-point" hidden>
+    <div class="card" id="point">
+      <p class="hint" id="pt-empty" style="margin-top:0">In die Karte klicken oder eine Adresse suchen: Dann stehen hier Adresse, Grundstücksnummer, Einlagezahl und Katastralgemeinde sowie die Links zu Street View und Kataster.</p>
+      <div id="pt-body" hidden>
+        <table class="kv" id="pt-table"></table>
+        <div class="links">
+          <button type="button" id="pt-save">Merken</button>
+          <button type="button" class="ghost" id="pt-copy">Daten kopieren</button>
+          <button type="button" class="ghost" id="pt-letter">Brief-Vorlage</button>
+          <button type="button" class="ghost" id="pt-ins">Inserat hier eintragen</button>
+        </div>
+        <div id="letter-box" hidden>
+          <textarea id="letter" rows="14" aria-label="Brief-Vorlage"></textarea>
+          <div class="links"><button type="button" class="ghost" id="letter-copy">Brief kopieren</button></div>
+          <p class="hint">Eckige Klammern ersetzen. Kommen Adresse oder Widmung noch nach, ergänzt sich der Brief selbst, solange du nichts geändert hast.</p>
+        </div>
+        <div class="links" id="pt-links"></div>
+        <div id="pt-search">
+          <p class="sub-h">Angebote zum Pachten und Mieten in der Gegend</p>
+          <div class="links" id="pt-search-links"></div>
+        </div>
+        <p class="hint">Mit Katastralgemeinde und Einlagezahl (EZ) bekommst du beim Bezirksgericht oder online einen Grundbuchauszug. Dort steht der Eigentümer.</p>
+      </div>
+    </div>
+
+    </section>
+
+    <section class="pane" id="tab-cand" role="tabpanel" aria-labelledby="tb-cand" hidden>
+      <div class="card">
+        <p class="hint" style="margin-top:0">Ab Zoom 14 im sichtbaren Ausschnitt. Leere Felder bedeuten: kein Filter.</p>
+        <div class="ctl grid2">
+          <label>Mindestfläche (m²) <input type="text" inputmode="numeric" id="f-area" value="300"></label>
+          <label>Bahnhof höchstens (m) <input type="text" inputmode="numeric" id="f-rail" placeholder="z. B. 2000"></label>
+          <label>Bus höchstens (m) <input type="text" inputmode="numeric" id="f-bus" placeholder="z. B. 600"></label>
+          <label>Wald höchstens (m) <input type="text" inputmode="numeric" id="f-wald" placeholder="z. B. 300"></label>
+        </div>
+        <div class="links"><button type="button" id="cand-run">Kandidaten suchen</button></div>
+        <p class="hint" id="cand-status"></p>
+        <div id="cand-list" class="list"></div>
+      </div>
+    </section>
+
+    <section class="pane" id="tab-lists" role="tabpanel" aria-labelledby="tb-lists" hidden>
+    <details class="card grp" id="merk-card" open>
+      <summary>Merkliste <span id="merk-count"></span></summary>
+      <div class="gbody">
+        <p class="hint" id="merk-empty" style="margin-top:0">Noch nichts gemerkt. Parzelle antippen und „Merken" wählen. Die Liste bleibt nur in diesem Browser auf diesem Gerät.</p>
+        <div id="merk-list" class="list"></div>
+        <div class="links">
+          <button type="button" class="ghost" id="merk-csv">Als Tabelle speichern (CSV)</button>
+          <button type="button" class="ghost" id="merk-copy">Tabelle kopieren</button>
+        </div>
+        <p class="hint" id="merk-status"></p>
+      </div>
+    </details>
+
+    <details class="card grp" id="ins-card">
+      <summary>Inserate und Leerstand <span id="ins-count" style="font-weight:400;color:var(--muted)"></span></summary>
+      <div class="gbody">
+        <p class="hint" style="margin-top:0">Angebote zum Pachten oder Mieten, die du auf willhaben, landwirt.com, in der Gemeindezeitung oder am Schwarzen Brett findest, hier als orange Punkte festhalten: Stelle in der Karte antippen, dann „Inserat hier eintragen“. Wo du suchen kannst, steht beim angeklickten Punkt unter „Angebote in der Gegend“.</p>
+        <div id="ins-form" hidden>
+          <div class="ctl">
+            <label>Was <input type="text" id="ins-title" placeholder="z. B. Presshaus mit Garten, 800 m²"></label>
+            <label>Link zum Inserat <input type="text" id="ins-url" inputmode="url" placeholder="https://…"></label>
+            <div class="ctl grid2" style="margin-top:0">
+              <label>Art
+                <select id="ins-kind"><option>Grund pachten</option><option>Haus oder Presshaus mieten</option><option>Hof mieten oder pachten</option><option>Leerstand (ohne Inserat)</option><option>Sonstiges</option></select>
+              </label>
+              <label>Preis <input type="text" id="ins-price" placeholder="z. B. 150 €/Monat"></label>
+            </div>
+            <label>Notiz <input type="text" id="ins-note" placeholder="z. B. Kontakt, Besichtigung"></label>
+          </div>
+          <p class="hint" id="ins-where"></p>
+          <div class="links"><button type="button" id="ins-save">Speichern</button><button type="button" class="ghost" id="ins-cancel">Abbrechen</button></div>
+        </div>
+        <p class="hint" id="ins-empty">Noch keine Inserate eingetragen. Sie bleiben nur in diesem Browser auf diesem Gerät.</p>
+        <div id="ins-list" class="list"></div>
+        <div class="links">
+          <button type="button" class="ghost" id="ins-csv">Als Tabelle speichern (CSV)</button>
+          <button type="button" class="ghost" id="ins-copy">Tabelle kopieren</button>
+        </div>
+        <p class="hint" id="ins-status"></p>
+        <p class="note">Inserate erscheinen nicht automatisch: willhaben und die anderen Börsen bieten keine offene Schnittstelle, und das automatische Auslesen verbieten ihre Nutzungsbedingungen. Für Leerstand gibt es in Niederösterreich keine offene Gesamtliste; manche Gemeinden und Regionen führen eigene Börsen, die Suche beim Punkt findet sie.</p>
+      </div>
+    </details>
+
+    <div class="card backup-card">
+      <div class="backup">
+        <p class="sub-h">Sicherung von Merkliste und Inseraten</p>
+        <div class="links" style="margin-top:4px">
+          <button type="button" class="ghost" data-bk="save">Sicherung speichern</button>
+          <button type="button" class="ghost" data-bk="load">Sicherung laden</button>
+        </div>
+        <p class="hint" data-bk="status">Alles liegt nur in diesem Browser. Löscht du die Browserdaten oder wechselst das Gerät, ist es weg. Die Sicherung ist eine Datei, die du aufheben und auf einem anderen Gerät wieder laden kannst. Beim Laden kommt nur dazu, was noch fehlt.</p>
+      </div>
+    </div>
+    </section>
+
   </aside>
 
   <main id="map">
+    <button type="button" id="show-btn" hidden title="Seitenleiste einblenden"><span aria-hidden="true">›</span> Filter einblenden <span class="n" id="show-n"></span></button>
     <div id="zoomhint">Für Grundstücksgrenzen näher heranzoomen</div>
     <div id="fatal"><div><strong>Die Kartenbibliothek konnte nicht geladen werden.</strong><br>Die Seite braucht eine Internetverbindung und muss direkt im Browser geöffnet sein, nicht in einer Vorschau.</div></div>
   </main>
@@ -518,8 +599,6 @@
   var $ = function (id) { return document.getElementById(id); };
   // Als Datei geöffnet (Download, Dateimanager am Handy): Hinweis auf die aktuelle Seite
   if (!/^https?:$/.test(location.protocol)) $('offline').hidden = false;
-  try { if (localStorage.getItem('brach-help') === 'zu') $('help').open = false; } catch (e) {}
-  $('help').addEventListener('toggle', function () { try { localStorage.setItem('brach-help', this.open ? 'auf' : 'zu'); } catch (e) {} });
   Array.prototype.forEach.call(document.querySelectorAll('details.grp'), function (d) {
     if (d.id === 'help') return;
     var s = d.querySelector('summary'), key = 'brach-open:' + (d.id || (s && s.firstChild ? s.firstChild.textContent.trim() : ''));
@@ -961,7 +1040,7 @@
   if (window.isSecureContext && navigator.geolocation) {
     map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'top-right');
   }
-  map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'top-left');
+  map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
   // ---------- Mobil: Panel als ausziehbares Blatt ----------
   var isMobile = function () { return window.matchMedia('(max-width: 760px)').matches; };
@@ -970,6 +1049,135 @@
     document.body.classList.toggle('sheet-open', open);
     $('toggle').textContent = open ? 'Karte zeigen' : 'Menü';
   }
+
+  // ---------- Seitenleiste: Reiter, Ausblenden, Übersicht der Ebenen ----------
+  var TABS = ['layers', 'point', 'cand', 'lists', 'help'], curTab = null, lastTab = 'layers', tabScroll = {};
+  function showTab(t, top) {
+    if (TABS.indexOf(t) < 0) t = 'layers';
+    if (curTab) tabScroll[curTab] = $('panel').scrollTop;
+    if (t !== 'help') lastTab = t;
+    curTab = t;
+    TABS.forEach(function (k) { $('tab-' + k).hidden = k !== t; });
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs [role=tab]'), function (b) {
+      var on = b.dataset.tab === t;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on || (t === 'help' && b.dataset.tab === lastTab) ? 0 : -1;
+    });
+    $('help-btn').setAttribute('aria-pressed', t === 'help' ? 'true' : 'false');
+    $('panel').scrollTop = top ? 0 : (tabScroll[t] || 0);
+    try { localStorage.setItem('brach-tab', t); } catch (e) {}
+  }
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.tabs [role=tab]'));
+  tabBtns.forEach(function (b, i) {
+    b.addEventListener('click', function () { showTab(b.dataset.tab); });
+    b.addEventListener('keydown', function (ev) {
+      var d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+      ev.preventDefault(); var n = tabBtns[(i + d + tabBtns.length) % tabBtns.length]; showTab(n.dataset.tab); n.focus();
+    });
+  });
+  function toggleHelp() { showTab(curTab === 'help' ? lastTab : 'help', true); }
+  $('help-btn').addEventListener('click', toggleHelp);
+  $('help-close').addEventListener('click', toggleHelp);
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('brach-tab') || (localStorage.getItem('brach-help') === 'zu' ? 'layers' : 'help'); } catch (e) {}
+    showTab(t || 'help', true);
+  })();
+  // Am Bildschirm lässt sich die Seitenleiste ganz ausblenden; am Handy bleibt sie das Blatt von unten
+  function setHidden(h, save) {
+    document.body.classList.toggle('panel-hidden', h);
+    $('show-btn').hidden = !h;
+    if (save !== false) { try { localStorage.setItem('brach-panel', h ? 'zu' : 'auf'); } catch (e) {} }
+    map.resize();
+  }
+  $('hide-btn').addEventListener('click', function () { setHidden(true); $('show-btn').focus(); });
+  $('show-btn').addEventListener('click', function () { setHidden(false); $('hide-btn').focus(); });
+  try { if (localStorage.getItem('brach-panel') === 'zu') setHidden(true, false); } catch (e) {}
+  function revealPanel(t) {
+    if (isMobile()) setPanel(true);
+    else if (document.body.classList.contains('panel-hidden')) setHidden(false);
+    showTab(t, true);
+  }
+  // Schalter der Ebenen (ohne Grundkarte): Chips oben, Zähler, Regler und Legenden nur bei eingeschalteter Ebene
+  function layerBoxes() { return Array.prototype.filter.call($('tab-layers').querySelectorAll('input[type=checkbox]'), function (c) { return !c.closest('#base-card'); }); }
+  function labelOf(c) { var l = document.querySelector('label[for="' + c.id + '"]'); return l ? l.textContent.replace(/\s*\([^)]*\)\s*$/, '').trim() : c.id; }
+  function swOf(c) {
+    var sw = c.parentNode.querySelector('.sw'); if (!sw) return '';
+    var cs = getComputedStyle(sw);
+    return sw.classList.contains('line') || sw.classList.contains('dash') ? cs.borderTopColor : cs.backgroundColor;
+  }
+  var presetBusy = false;
+  function flipBox(c, on) { if (c.checked === on) return; c.checked = on; c.dispatchEvent(new Event('change', { bubbles: true })); }
+  function sideNow() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dep]'), function (el) {
+      el.hidden = !el.dataset.dep.split(' ').some(function (id) { return $(id) && $(id).checked; });
+    });
+    var box = $('chips'), on = layerBoxes().filter(function (c) { return c.checked; });
+    Array.prototype.slice.call(box.querySelectorAll('.chip')).forEach(function (x) { box.removeChild(x); });
+    $('chips-none').hidden = on.length > 0;
+    on.forEach(function (c) {
+      var b = document.createElement('button'), i = document.createElement('i'), x = document.createElement('b'), name = labelOf(c), col = swOf(c);
+      b.type = 'button'; b.className = 'chip'; b.title = name + ' ausschalten'; b.setAttribute('aria-label', name + ' ausschalten');
+      if (col) i.style.background = col;
+      x.setAttribute('aria-hidden', 'true'); x.textContent = '×';
+      b.appendChild(i); b.appendChild(document.createTextNode(name)); b.appendChild(x);
+      b.addEventListener('click', function () { flipBox(c, false); });
+      box.appendChild(b);
+    });
+    $('act-n').textContent = on.length ? '· ' + on.length : '';
+    $('tb-layers-n').textContent = on.length ? String(on.length) : '';
+    $('show-n').textContent = on.length + ' an'; $('show-n').hidden = !on.length;
+  }
+  function sideSoon() { soon('side', sideNow); }
+  $('panel').addEventListener('change', function () {
+    sideSoon();
+    if (!presetBusy) Array.prototype.forEach.call(document.querySelectorAll('.presets button.on'), function (b) { b.classList.remove('on'); });
+  });
+  $('act-off').addEventListener('click', function () { layerBoxes().forEach(function (c) { flipBox(c, false); }); });
+  var PRESETS = {
+    brache: ['l-gst', 'l-gnr', 'n-57', 'n-48', 'l-invekos', 'l-wayback'],
+    lage: ['l-gst', 'l-hq', 'w-lstr', 'w-ubahn', 'w-sbahn', 'w-halt'],
+    wien: ['l-gst', 'w-fwp', 'w-verf', 'w-bausp', 'w-baust']
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('.presets button'), function (b) {
+    b.addEventListener('click', function () {
+      var ids = PRESETS[b.dataset.preset] || [];
+      presetBusy = true;
+      layerBoxes().forEach(function (c) { flipBox(c, ids.indexOf(c.id) >= 0); });
+      presetBusy = false;
+      ids.forEach(function (id) { var d = $(id) && $(id).closest('details.grp'); if (d) d.open = true; });
+      Array.prototype.forEach.call(document.querySelectorAll('.presets button'), function (x) { x.classList.toggle('on', x === b); });
+    });
+  });
+  // Ebene finden: blendet nicht passende Schalter aus und klappt Treffer auf; leer stellt den alten Zustand her
+  var openBefore = null;
+  $('lsearch').addEventListener('input', function () {
+    var q = this.value.trim().toLowerCase(), pane = $('tab-layers'), groups = pane.querySelectorAll('details.grp'), any = false;
+    if (q && !openBefore) openBefore = Array.prototype.map.call(groups, function (d) { return d.open; });
+    pane.classList.toggle('filtering', !!q);
+    Array.prototype.forEach.call(groups, function (d) {
+      var hitT = !!q && d.querySelector('summary').textContent.toLowerCase().indexOf(q) >= 0, n = 0;
+      Array.prototype.forEach.call(d.querySelectorAll('.row'), function (r) {
+        var hit = !q || hitT || r.textContent.toLowerCase().indexOf(q) >= 0;
+        r.classList.toggle('nohit', !hit); if (hit) n++;
+      });
+      d.hidden = !!q && !n;
+      if (q && n) { d.open = true; any = true; }
+    });
+    if (!q && openBefore) { Array.prototype.forEach.call(groups, function (d, i) { d.open = openBefore[i]; }); openBefore = null; }
+    $('lsearch-none').hidden = !q || any;
+  });
+  // Erklärtexte in den Gruppen stehen hinter „Erklärung“
+  Array.prototype.forEach.call($('tab-layers').querySelectorAll('details.grp .gbody'), function (gb) {
+    var hs = Array.prototype.filter.call(gb.querySelectorAll('p.hint'), function (p) { return !p.id && !p.hasAttribute('data-dep'); });
+    if (!hs.length) return;
+    hs.forEach(function (p) { p.classList.add('ex'); });
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'exbtn'; b.setAttribute('aria-expanded', 'false'); b.textContent = 'ⓘ Erklärung';
+    b.addEventListener('click', function () { var on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on ? 'true' : 'false'); gb.classList.toggle('ex-on', on); });
+    gb.appendChild(b);
+  });
+  function listsN() { try { var n = (merk ? merk.length : 0) + (ins ? ins.length : 0); $('tb-lists-n').textContent = n ? String(n) : ''; } catch (e) {} }
 
   // ---------- Status-Punkte ----------
   var stat = {}; // sourceId -> {ok, err}
@@ -1037,10 +1245,8 @@
   });
   if (!HAS_AG) $('agrar-hint').textContent = 'Die Agraratlas-Daten konnten nicht geladen werden (Zusatzbibliothek fehlt). Nur die Hangneigung ist verfügbar.';
   Object.keys(NUTZ).forEach(function (ns) {
-    $('n-' + ns).addEventListener('change', function () { vis('nfl-' + ns, this.checked); if (ns === '56') $('n-56b').checked = this.checked; });
+    $('n-' + ns).addEventListener('change', function () { vis('nfl-' + ns, this.checked); });
   });
-  $('n-56b').checked = $('n-56').checked;
-  $('n-56b').addEventListener('change', function () { $('n-56').checked = this.checked; vis('nfl-56', this.checked); });
 
   // ---------- Bodenkarte: Schalter, Thema, Legende ----------
   function bodenLegend() {
@@ -2110,11 +2316,11 @@
     wr.qs.slice(0, 2).forEach(function (q) { addLink(box, 'Zeitplan: ' + q.t, 'https://www.google.com/search?q=' + encodeURIComponent(q.q), true); });
     $('pt-empty').hidden = true; $('pt-body').hidden = false;
     if (isMobile()) {
-      setPanel(true); $('point').scrollIntoView({ block: 'start' });
+      setPanel(true); showTab('point', true);
       // Die angetippte Stelle in den freien Kartenteil über dem Blatt schieben
       map.easeTo({ center: [cur.lng, cur.lat], offset: [0, -Math.round(window.innerHeight * 0.31)], duration: 350 });
-    } else if (opt.scroll) {
-      $('point').scrollIntoView({ block: 'nearest' });
+    } else {
+      revealPanel('point');
     }
   }
 
@@ -2188,7 +2394,7 @@
   function merkSave() { try { localStorage.setItem('brach-merk', JSON.stringify(merk)); return true; } catch (e) { return false; } }
   function merkRender() {
     var box = $('merk-list'); box.textContent = '';
-    $('merk-count').textContent = merk.length ? '(' + merk.length + ')' : '';
+    $('merk-count').textContent = merk.length ? '(' + merk.length + ')' : ''; listsN();
     $('merk-empty').hidden = merk.length > 0;
     merk.forEach(function (o, idx) {
       var it = document.createElement('div'); it.className = 'item';
@@ -2267,7 +2473,7 @@
   function safeUrl(u) { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { var x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } }
   function insRender() {
     var box = $('ins-list'); box.textContent = '';
-    $('ins-count').textContent = ins.length ? '(' + ins.length + ')' : '';
+    $('ins-count').textContent = ins.length ? '(' + ins.length + ')' : ''; listsN();
     $('ins-empty').hidden = ins.length > 0;
     ins.forEach(function (o, idx) {
       var it = document.createElement('div'); it.className = 'item';
@@ -2314,7 +2520,7 @@
     k.value = o.kind || k.options[0].value;
     $('ins-where').textContent = 'Ort: ' + [o.adresse, o.gemeinde, o.lat + ', ' + o.lng].filter(Boolean).join(' · ');
     $('ins-status').textContent = '';
-    $('ins-form').hidden = false; $('ins-card').open = true;
+    showTab('lists'); $('ins-form').hidden = false; $('ins-card').open = true;
     $('ins-form').scrollIntoView({ block: 'nearest' }); $('ins-title').focus();
   }
   function insMap() {
@@ -2328,7 +2534,7 @@
     insFormMode(null);
     $('ins-title').value = ''; $('ins-url').value = ''; $('ins-price').value = ''; $('ins-note').value = '';
     $('ins-where').textContent = 'Ort: ' + [cur.adresse, cur.gemeinde, cur.lat + ', ' + cur.lng].filter(Boolean).join(' · ');
-    $('ins-form').hidden = false; $('ins-card').open = true;
+    revealPanel('lists'); $('ins-form').hidden = false; $('ins-card').open = true;
     $('ins-card').scrollIntoView({ block: 'start' }); $('ins-title').focus();
   });
   $('ins-cancel').addEventListener('click', function () { $('ins-form').hidden = true; insFormMode(null); });
@@ -2549,8 +2755,8 @@
     wbMeta();
   }
   map.on('moveend', onMove);
-  map.on('load', function () { applyBase(); onMove(); paintDots(); merkRender(); insRender(); });
-  merkRender(); insRender();
+  map.on('load', function () { applyBase(); onMove(); paintDots(); merkRender(); insRender(); sideNow(); });
+  merkRender(); insRender(); sideNow();
 
   // ---------- Ortssuche (Nominatim / OpenStreetMap): Adressen und Straßen werden markiert wie ein Klick ----------
   var GROSS = ['country', 'state', 'region', 'county', 'municipality', 'city', 'town', 'village', 'hamlet', 'suburb', 'city_district', 'district', 'borough', 'quarter', 'neighbourhood', 'postcode'];
