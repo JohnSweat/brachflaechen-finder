@@ -223,7 +223,7 @@
         <p class="sub-h" style="margin-top:0"><b>So gehst du vor</b></p>
         <ol class="how">
           <li><b>Suchen:</b> Ort oder Adresse eingeben. Eine Adresse oder Straße wird markiert wie ein Klick; die Daten stehen dann im Reiter „Punkt“.</li>
-          <li><b>Hinzoomen:</b> Ab Zoom 14 erscheinen die Grundstücksgrenzen, ab Zoom 16 die Nummern. Im Reiter „Ebenen“ schaltest du dazu, was du brauchst; „Ausblenden“ oben gibt der Karte den ganzen Platz.</li>
+          <li><b>Hinzoomen:</b> Ab Zoom 14 lassen sich Grundstücke anklicken. Grenzen und Nummern sind beim Start aus; du schaltest sie im Reiter „Ebenen“ unter „Grundstücke“ dazu, die Schnellansicht „Brachen finden“ bringt sie gleich mit. Im Reiter „Ebenen“ schaltest du dazu, was du brauchst; „Ausblenden“ oben gibt der Karte den ganzen Platz.</li>
           <li><b>Verwilderung erkennen:</b> Bei „Luftbilder früher“ ein altes Bild einschalten und mit „Alt ↔ Neu“ vergleichen. Wo früher Beete waren und heute Gebüsch ist, kümmert sich niemand mehr.</li>
           <li><b>Bewirtschaftung prüfen:</b> Außerhalb des Orts „Landwirtschaft“ dazuschalten. Ist eine Wiese nicht mehr für Förderungen gemeldet, nutzt sie vermutlich niemand.</li>
           <li><b>Lage prüfen:</b> Beim angeklickten Punkt stehen Adresse, Grundstück und Hochwasser, in Wien auch die Widmung. Boden und Klima, Gemeinde und Ämter sowie Öffis und Wald klappst du bei Bedarf auf; was offen bleibt, lädt beim nächsten Punkt von selbst. Street View zeigt Zaun, Zufahrt und Briefkasten.</li>
@@ -289,8 +289,8 @@
     <details class="card grp">
       <summary>Grundstücke <span class="gcount"></span></summary>
       <div class="gbody legend">
-        <div class="row"><input type="checkbox" id="l-gst" checked><span class="sw line"></span><label for="l-gst">Grundstücksgrenzen (ab Zoom 14)</label><span class="dot" data-dot="kataster"></span></div>
-        <div class="row"><input type="checkbox" id="l-gnr" checked><label for="l-gnr">Grundstücksnummern (ab Zoom 16)</label></div>
+        <div class="row"><input type="checkbox" id="l-gst"><span class="sw line"></span><label for="l-gst">Grundstücksgrenzen (ab Zoom 14)</label><span class="dot" data-dot="kataster"></span></div>
+        <div class="row"><input type="checkbox" id="l-gnr"><label for="l-gnr">Grundstücksnummern (ab Zoom 16)</label></div>
         <p class="sub-h">Nutzung laut Kataster</p>
         <div class="row"><input type="checkbox" id="n-57" checked><span class="sw" style="background:#e4572e"></span><label for="n-57">Verbuschte Flächen</label></div>
         <div class="row"><input type="checkbox" id="n-52"><span class="sw" style="background:#8fd17f"></span><label for="n-52">Gärten</label></div>
@@ -586,7 +586,7 @@
 
   <main id="map">
     <button type="button" id="show-btn" hidden title="Seitenleiste einblenden"><span aria-hidden="true">›</span> Filter einblenden <span class="n" id="show-n"></span></button>
-    <div id="zoomhint">Für Grundstücksgrenzen näher heranzoomen</div>
+    <div id="zoomhint">Für Grundstücke näher heranzoomen</div>
     <div id="fatal"><div><strong>Die Kartenbibliothek konnte nicht geladen werden.</strong><br>Die Seite braucht eine Internetverbindung und muss direkt im Browser geöffnet sein, nicht in einer Vorschau.</div></div>
   </main>
 </div>
@@ -700,8 +700,8 @@
     { id: 'kg-hit', type: 'fill', source: 'kataster', 'source-layer': 'kg', paint: { 'fill-opacity': 0 } },
     { id: 'nfl-hit', type: 'fill', source: 'kataster', 'source-layer': 'nfl', minzoom: 14, paint: { 'fill-opacity': 0 } },
     { id: 'gst-hit', type: 'fill', source: 'kataster', 'source-layer': 'gst', minzoom: 14, paint: { 'fill-opacity': 0 } },
-    { id: 'gst-case', type: 'line', source: 'kataster', 'source-layer': 'gst', minzoom: 14, paint: { 'line-color': '#1a1a1a', 'line-width': 2.4, 'line-opacity': 0.55 } },
-    { id: 'gst-line', type: 'line', source: 'kataster', 'source-layer': 'gst', minzoom: 14, paint: { 'line-color': '#ffd400', 'line-width': 1.1 } },
+    { id: 'gst-case', type: 'line', source: 'kataster', 'source-layer': 'gst', minzoom: 14, layout: { visibility: 'none' }, paint: { 'line-color': '#1a1a1a', 'line-width': 2.4, 'line-opacity': 0.55 } },
+    { id: 'gst-line', type: 'line', source: 'kataster', 'source-layer': 'gst', minzoom: 14, layout: { visibility: 'none' }, paint: { 'line-color': '#ffd400', 'line-width': 1.1 } },
     { id: 'cand-line', type: 'line', source: 'cand', paint: { 'line-color': '#ff3df2', 'line-width': 2.5 } },
     { id: 'sel-line', type: 'line', source: 'sel', paint: { 'line-color': '#00e5ff', 'line-width': 3 } },
     { id: 'pg-line', type: 'line', source: 'kataster', 'source-layer': 'pg', minzoom: 6, paint: { 'line-color': '#ffffff', 'line-width': 2.5, 'line-opacity': 0.9 } },
@@ -711,7 +711,7 @@
       layout: { visibility: 'none', 'text-field': ['concat', 'KG ', ['to-string', ['get', 'kg']]], 'text-font': ['Roboto Bold'], 'text-size': 13, 'text-padding': 60 },
       paint: { 'text-color': '#ffd0f5', 'text-halo-color': '#3a0a31', 'text-halo-width': 1.5 } },
     { id: 'gnr', type: 'symbol', source: 'kataster', 'source-layer': 'gnr', minzoom: 16,
-      layout: { 'text-field': ['to-string', ['get', 'gnr']], 'text-font': ['Roboto Bold'], 'text-size': 11 },
+      layout: { visibility: 'none', 'text-field': ['to-string', ['get', 'gnr']], 'text-font': ['Roboto Bold'], 'text-size': 11 },
       paint: { 'text-color': '#fff7c2', 'text-halo-color': '#111', 'text-halo-width': 1.3 } },
     { id: 'merk-pt', type: 'circle', source: 'merk', paint: { 'circle-radius': 7, 'circle-color': '#ff2fd0', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
     { id: 'ins-pt', type: 'circle', source: 'ins', paint: { 'circle-radius': 8, 'circle-color': ['match', ['get', 'st'], 'abgesagt', '#9ca3af', 'vergeben', '#9ca3af', '#ff8a00'], 'circle-stroke-color': '#3b1d00', 'circle-stroke-width': 2 } },
