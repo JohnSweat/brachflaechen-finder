@@ -1142,10 +1142,12 @@ document.addEventListener('DOMContentLoaded', function () {
     var ids = checkedIds(d); if (!ids.length) return;
     lyrMem[d.id] = ids; try { localStorage.setItem('brach-lyr', JSON.stringify(lyrMem)); } catch (e) {}
   }
-  var presetBusy = false;
+  // presetBusy: Schnellansicht schaltet gerade; lyrBusy: eine ganze Schicht schaltet gerade (dann nichts merken)
+  var presetBusy = false, lyrBusy = false;
   function flipBox(c, on) { if (c.checked === on) return; c.checked = on; c.dispatchEvent(new Event('change', { bubbles: true })); }
   function setLayer(d, on) {
     var bs = boxesOf(d);
+    lyrBusy = true;
     if (on) {
       var ids = Array.isArray(lyrMem[d.id]) ? lyrMem[d.id] : (d.dataset.def || '').split(' ');
       var hit = bs.filter(function (c) { return ids.indexOf(c.id) >= 0; });
@@ -1154,6 +1156,7 @@ document.addEventListener('DOMContentLoaded', function () {
       memSave(d);
       bs.forEach(function (c) { flipBox(c, false); });
     }
+    lyrBusy = false;
   }
   function openFp(d) {
     fpCur = d;
@@ -1216,7 +1219,7 @@ document.addEventListener('DOMContentLoaded', function () {
     sideSoon();
     if (!presetBusy) Array.prototype.forEach.call(document.querySelectorAll('.presets button.on'), function (b) { b.classList.remove('on'); });
     var d = ev.target.closest && ev.target.closest('details.lyr');
-    if (d && !isBase(d) && ev.target.type === 'checkbox') memSave(d);
+    if (d && !isBase(d) && ev.target.type === 'checkbox' && !lyrBusy && !presetBusy) memSave(d);
   });
   $('act-off').addEventListener('click', function () { LYR.forEach(function (d) { if (!isBase(d) && lyrOn(d)) setLayer(d, false); }); });
   var PRESETS = {
@@ -2202,6 +2205,8 @@ document.addEventListener('DOMContentLoaded', function () {
       th: name ? shared(gemTh, gkz, sig, function (s) { return townhall(name, lng, lat, s); }) : Promise.resolve(null)
     };
   }
+  // Wiener Bezirk aus der Postleitzahl der Adresse (1210 = 21. Bezirk); die Gemeindekennziffer gilt für ganz Wien
+  function wienBez() { var m = /\b1(\d\d)0\b/.exec((cur && cur.adresse) || ''); return m && +m[1] >= 1 && +m[1] <= 23 ? +m[1] + '. Bezirk' : ''; }
   function telHref(p) { return 'tel:' + String(p).replace(/[^\d+]/g, ''); }
   function webHref(u) { return safeUrl(u); }
 
@@ -2352,7 +2357,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (bz && bz.wien) late('Stadt Wien', gi.wd, function (w) {
           if (!w) return 'nicht in Wikidata';
           return { t: [w.name, w.mayor ? 'Bezirksvorstehung: ' + w.mayor + (w.since ? ' (seit ' + w.since + ')' : '') + ', laut Wikidata' : ''].filter(Boolean).join(' · '),
-            a: [w.web && webHref(w.web) ? ['Webseite des Bezirks', webHref(w.web)] : null, ['Magistratisches Bezirksamt', 'https://www.google.com/search?q=' + encodeURIComponent('Magistratisches Bezirksamt ' + w.name + ' Wien')]] };
+            a: [w.web && webHref(w.web) ? ['Webseite des Bezirks', webHref(w.web)] : null, ['Magistratisches Bezirksamt', 'https://www.google.com/search?q=' + encodeURIComponent('Magistratisches Bezirksamt ' + wienBez() + ' Wien')]] };
         }, box);
         else late('Bürgermeister/in', Promise.all([gi.wd, Promise.resolve(gi.th).catch(function () { return null; })]), function (r) {
           var w = r[0], th = r[1];
