@@ -9,28 +9,32 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://mapsneu.wien.gv.at">
+<link rel="preload" href="fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js" integrity="sha384-QfbOCebHNw8pQiPAOd2IFee2v2A5VYZxBk0+JGZ5H+3mfzVIp6zsQNkTsfGJot93" crossorigin="anonymous"></script>
+<script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
+<script defer src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js" integrity="sha384-QfbOCebHNw8pQiPAOd2IFee2v2A5VYZxBk0+JGZ5H+3mfzVIp6zsQNkTsfGJot93" crossorigin="anonymous"></script>
 <style>
+  @font-face { font-family: Barlow; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/barlow-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: Barlow; font-style: normal; font-weight: 600 700; font-display: swap; src: url(fonts/barlow-latin-600-normal.woff2) format('woff2'); }
   :root {
-    --bg: #f6f4ef; --panel: #fffdf8; --ink: #1f2a24; --muted: #5d6a62; --line: #ddd8cc;
+    --bg: #f3f5f2; --panel: #fff; --ink: #18252b; --muted: #55625c; --line: #dce1dd;
     --accent: #2f6b4f; --accent-ink: #fff; --warn: #b4491f;
-    --ok: #2e9a5b; --err: #c8372d; --mix: #d99a1c; --off: #b9b4a6;
+    --ok: #2e9a5b; --err: #c8372d; --mix: #d99a1c; --off: #b9c2bc;
+    --mb: 0px;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
-  #app { display: grid; grid-template-columns: 360px 1fr; height: 100%; }
-  #panel { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 14px 16px 28px; }
-  #map { position: relative; min-height: 0; }
+  body { font: 15px/1.45 Barlow, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  #app { position: relative; height: 100%; overflow: hidden; }
+  #map { position: absolute; inset: 0; }
   h1 { font-size: 19px; margin: 0 0 2px; letter-spacing: -0.01em; }
   .sub { color: var(--muted); margin: 0 0 12px; font-size: 13.5px; }
   h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 18px 0 8px; }
   .card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
   .row { display: flex; align-items: center; gap: 8px; }
   .row label { flex: 1; font-weight: 600; cursor: pointer; }
-  .step { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; flex: none; }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--off); flex: none; }
   .dot.ok { background: var(--ok); } .dot.err { background: var(--err); } .dot.mix { background: var(--mix); } .dot.load { background: #7aa7d9; }
   .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
@@ -75,11 +79,11 @@
   #copybox[hidden] { display: none; }
   #copybox .cb { background: var(--panel); border-radius: 12px; padding: 14px; width: min(520px, 100%); }
   #copybox p { margin: 0 0 8px; font-size: 14px; }
-  #results { display: grid; gap: 4px; margin-top: 6px; }
+  #results { display: grid; gap: 4px; padding: 6px; max-height: 40vh; overflow-y: auto; }
+  #results:empty { display: none; }
   #results button { text-align: left; background: #fff; color: var(--ink); border-color: var(--line); font-size: 13px; }
   ol.how { margin: 0; padding-left: 18px; font-size: 13.5px; } ol.how li { margin-bottom: 5px; }
   .note { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--line); padding-left: 8px; margin-top: 10px; }
-  #toggle { display: none; }
   #zoomhint { position: absolute; left: 50%; transform: translateX(-50%); top: 10px; z-index: 2; background: rgba(31,42,36,.88); color: #fff; padding: 5px 10px; border-radius: 999px; font-size: 13px; display: none; pointer-events: none; }
   #fatal { position: absolute; inset: 0; display: none; place-items: center; padding: 24px; text-align: center; background: var(--bg); z-index: 5; }
   details.grp { padding: 0; }
@@ -87,7 +91,6 @@
   details.grp > summary::-webkit-details-marker { display: none; }
   details.grp > summary::before { content: '▸'; color: var(--muted); width: 12px; flex: none; }
   details.grp[open] > summary::before { content: '▾'; }
-  details.grp > summary .gcount { margin-left: auto; font-weight: 400; font-size: 12.5px; color: var(--accent); }
   details.grp > .gbody { padding: 0 12px 10px; }
   .cnt { font-size: 12px; color: var(--muted); flex: none; white-space: nowrap; }
   .cnt.err { color: var(--err); } .cnt.load { color: #3b78c4; }
@@ -120,116 +123,375 @@
   #ins-form { border: 1px dashed var(--accent); border-radius: 8px; padding: 8px; margin: 6px 0; }
   .backup { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 4px; }
   #pt-search .links { margin-top: 4px; }
-  /* Seitenleiste: Kopf, Reiter, Ausblenden */
+  /* Oberfläche: Karte vorne, links Suche und Schichten, daneben das Filterfenster, rechts Punkt, Kandidaten, Listen */
   [hidden] { display: none !important; }
-  #panel { padding-top: 0; }
-  #ptop { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: 0 -16px 12px; padding: 12px 16px 0; border-bottom: 1px solid var(--line); }
-  .phead { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-  .phead h1 { flex: 1; min-width: 0; margin: 0; font-size: 17px; white-space: nowrap; }
-  .phead h1 .ver { display: block; font-weight: 400; letter-spacing: 0; }
-  button.icon { width: 34px; height: 34px; padding: 0; font-weight: 700; flex: none; }
-  button.icon[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
-  #hide-btn { flex: none; height: 34px; font-size: 13px; font-weight: 600; padding: 0 9px; }
-  #hide-btn span { font-size: 17px; line-height: 1; }
-  .tabs { display: flex; margin: 10px -8px 0; }
-  .tabs button { flex: 1; background: none; border: 0; border-radius: 0; color: var(--muted); font-weight: 600; font-size: 13.5px; padding: 9px 2px 8px; border-bottom: 2.5px solid transparent; }
-  .tabs button[aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); }
-  .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .tb-n { font-weight: 500; font-size: 11.5px; color: var(--muted); }
-  #show-btn { position: absolute; top: 10px; left: 10px; z-index: 3; display: flex; align-items: center; gap: 8px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.25); border-radius: 10px; padding: 9px 13px 9px 11px; font-size: 14.5px; font-weight: 600; }
-  #show-btn .n { background: var(--accent); color: var(--accent-ink); border-radius: 999px; font-size: 12px; padding: 1px 8px; font-weight: 600; }
-  #show-btn span[aria-hidden] { font-size: 17px; line-height: 1; color: var(--accent); }
-  @media (min-width: 761px) {
-    body.panel-hidden #app { grid-template-columns: 1fr; }
-    body.panel-hidden #panel { display: none; }
-  }
-  /* Ebenen: Übersicht, Schnellansicht, Suche, Schalter */
-  .lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
-  .act-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  button.linkbtn, button.exbtn { all: unset; cursor: pointer; color: var(--accent); font-size: 12.5px; }
-  button.linkbtn:focus-visible, button.exbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
-  #chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-  #chips .hint { margin: 0; }
-  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #cfe0d6; background: #eef5f0; color: var(--ink); border-radius: 999px; padding: 3px 9px; font-size: 12.5px; line-height: 1.3; }
-  .chip i { width: 10px; height: 10px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.2); background: var(--off); }
-  .chip b { color: var(--muted); font-weight: 600; font-size: 14px; line-height: 1; }
-  .chip:hover { border-color: var(--accent); }
-  .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
-  .presets button { background: #fff; color: var(--ink); border-color: var(--line); border-radius: 9px; padding: 7px; font-size: 12.5px; font-weight: 600; text-align: left; line-height: 1.25; }
-  .presets button span { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-  .presets button.on { border-color: var(--accent); background: #eef5f0; }
-  #lsearch { margin-bottom: 2px; }
-  #tab-layers > h2:first-of-type { margin-top: 12px; }
-  #tab-layers input[type=checkbox] { -webkit-appearance: none; appearance: none; order: 10; width: 32px; height: 18px; margin: 0 0 0 4px; border-radius: 999px; background: #cfcabd; position: relative; cursor: pointer; transition: background .15s; }
-  #tab-layers input[type=checkbox]::before { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .15s; }
-  #tab-layers input[type=checkbox]:checked { background: var(--accent); }
-  #tab-layers input[type=checkbox]:checked::before { transform: translateX(14px); }
-  #tab-layers input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #tab-layers .row label { font-weight: 400; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .float { background: var(--panel); border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.28); }
+  button.x { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #eef1ee; color: var(--ink); font-size: 19px; line-height: 1; flex: none; display: inline-grid; place-items: center; }
+  button.x:hover { background: #e2e7e3; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tb-n { font-weight: 500; font-size: 12px; color: var(--muted); }
+  #rail { position: absolute; z-index: 4; top: 12px; left: 12px; width: 240px; max-height: calc(100% - 24px); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  #rail > * { pointer-events: auto; }
+  #qf { padding: 6px; }
+  #qf input { border: 0; padding: 6px 4px 6px 8px; }
+  #qf .qbtn { width: 38px; padding: 0; display: grid; place-items: center; }
+  #qf .qbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; }
+  #qf input:focus-visible { outline-offset: 0; }
+  #lyrbox { display: flex; flex-direction: column; min-height: 0; padding: 8px 6px 6px; }
+  .lyr-head { display: flex; align-items: center; gap: 8px; padding: 0 0 6px 8px; }
+  .lyr-head h2 { flex: 1; margin: 0; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+  button.linkbtn { all: unset; cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; }
+  #lyr-min { width: 28px; height: 28px; font-size: 18px; transition: transform .15s; }
+  body.lyr-min #lyr-min { transform: rotate(180deg); }
+  body.lyr-min #lsearch, body.lyr-min #lyr-list, body.lyr-min .presets, body.lyr-min #lsearch-none, body.lyr-min #act-off { display: none; }
+  body.lyr-min .lyr-head { padding-bottom: 0; }
+  #lsearch { margin: 0 0 6px; font-size: 14px; padding: 6px 9px; }
+  #lsearch-none { margin: 0 8px 6px; }
+  #lyr-list { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 1px; overscroll-behavior: contain; }
+  button.lb { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 3px 8px; border: 2px solid transparent; border-radius: 9px; background: none; color: var(--ink); text-align: left; font-size: 14.5px; line-height: 1.2; }
+  button.lb:hover { background: #f1f4f2; }
+  button.lb[aria-expanded=true] { border-color: var(--ink); background: #f1f4f2; }
+  button.lb .sq { width: 14px; height: 14px; border-radius: 4px; border: 2px solid var(--c); flex: none; }
+  button.lb[aria-pressed=true] .sq, button.lb:not([aria-pressed]) .sq { background: var(--c); }
+  button.lb[aria-pressed=true] .nm { font-weight: 700; }
+  button.lb .nm { flex: 1; min-width: 0; }
+  button.lb .bd { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .lyr-sep { font-size: 12px; color: var(--muted); padding: 8px 10px 2px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 2px 2px; margin-top: 6px; border-top: 1px solid var(--line); }
+  .presets button { background: #fff; color: var(--ink); border-color: var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+  .presets button.on { border-color: var(--accent); background: #e7f1ec; }
+  .tools { display: flex; gap: 4px; padding: 6px; }
+  .tools button { flex: 1 1 auto; background: #fff; color: var(--ink); border-color: var(--line); padding: 6px 7px; font-size: 13.5px; }
+  .tools button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); background: #e7f1ec; }
+  button { -webkit-tap-highlight-color: transparent; }
+  #fp { position: absolute; z-index: 4; top: 12px; left: 262px; width: 340px; max-height: calc(100% - 24px); overflow-y: auto; padding: 0 14px 14px; overscroll-behavior: contain; }
+  .fp-head { position: sticky; top: 0; z-index: 2; background: var(--panel); display: flex; align-items: center; gap: 9px; padding: 12px 0 8px; }
+  .fp-head i { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+  .fp-head h2 { flex: 1; margin: 0; font-size: 17px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+  #fp-back { display: none; }
+  .master { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; background: #f1f4f2; font-weight: 600; margin-bottom: 4px; cursor: pointer; }
+  details.lyr > summary { display: none; }
+  #fp input[type=checkbox] { -webkit-appearance: none; appearance: none; order: 10; width: 32px; height: 18px; margin: 0 0 0 4px; border-radius: 999px; background: #c5ccc7; position: relative; cursor: pointer; transition: background .15s; flex: none; }
+  #fp input[type=checkbox]::before { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .15s; }
+  #fp input[type=checkbox]:checked { background: var(--accent); }
+  #fp input[type=checkbox]:checked::before { transform: translateX(14px); }
+  #fp .row label { font-weight: 400; cursor: pointer; }
+  #fp .row { min-height: 30px; }
   .gbody p.hint.ex { display: none; }
   .gbody.ex-on p.hint.ex { display: block; }
-  button.exbtn { display: inline-block; margin-top: 6px; }
-  .filtering .row.nohit { display: none; }
-  .filtering .gbody > :not(.row):not(.legend), .filtering .gbody > .legend > :not(.row) { display: none !important; }
-  .backup-card .backup { margin-top: 0; border-top: 0; padding-top: 0; }
+  button.exbtn { all: unset; cursor: pointer; color: var(--accent); font-size: 13px; display: inline-block; margin-top: 8px; }
+  #panel { position: absolute; z-index: 5; top: 12px; right: 12px; width: 390px; max-height: calc(100% - 24px); overflow-y: auto; padding: 0 16px 20px; overscroll-behavior: contain; }
+  #ptop { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: 0 -16px 12px; padding: 6px 8px 0 10px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 4px; }
+  .tabs { display: flex; flex: 1; min-width: 0; }
+  .tabs button { flex: 1 1 auto; background: none; border: 0; border-radius: 0; color: var(--muted); font-weight: 600; font-size: 14px; padding: 9px 4px 8px; border-bottom: 2.5px solid transparent; }
+  .tabs button[aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); }
+  #tb-help { flex: 0 0 34px; }
+  #help h1 { font-size: 19px; margin: 0 0 6px; }
+  #help h1 .ver { display: block; font-weight: 400; }
+  #offline { position: absolute; z-index: 6; top: 12px; left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); margin: 0; }
+  #mbar { display: none; }
+  @media (min-width: 761px) and (max-width: 1100px) {
+    #panel { width: 350px; } #fp { width: 300px; }
+  }
   @media (max-width: 760px) {
-    #app { display: block; height: 100vh; height: 100dvh; }
-    #map { height: 100vh; height: 100dvh; }
-    #panel { position: fixed; left: 0; right: 0; bottom: 0; height: 62vh; height: 62dvh; z-index: 4; border-right: 0; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.25); transform: translateY(105%); transition: transform .2s; padding: 0 14px calc(84px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
-    #panel.open { transform: none; }
-    #toggle { display: block; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 4px 14px rgba(0,0,0,.35); padding: 11px 22px; border-radius: 999px; font-size: 16px; font-weight: 600; }
+    :root { --mb: calc(58px + env(safe-area-inset-bottom)); }
+    #rail { top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; width: auto; max-height: none; }
+    #lyrbox, .tools { display: none; }
+    body.m-lyr #lyrbox { display: flex; position: fixed; left: 0; right: 0; bottom: var(--mb); height: 62vh; height: 62dvh; z-index: 6; border-radius: 16px 16px 0 0; padding: 12px 10px 10px; box-shadow: 0 -8px 24px rgba(0,0,0,.25); }
+    body.m-lyr #lyr-min { display: none; }
+    body.lyr-min.m-lyr #lsearch, body.lyr-min.m-lyr #lyr-list, body.lyr-min.m-lyr .presets, body.lyr-min.m-lyr #act-off { display: revert; }
+    body.lyr-min.m-lyr #lyr-list { display: flex; }
+    #fp, #panel { position: fixed; left: 0; right: 0; top: auto; bottom: var(--mb); width: auto; height: 62vh; height: 62dvh; max-height: none; z-index: 6; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.25); }
+    #fp-back { display: inline-grid; }
+    #mbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; height: var(--mb); padding-bottom: env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--line); z-index: 7; }
+    #mbar button { background: none; border: 0; border-radius: 0; color: var(--muted); font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; }
+    #mbar button[aria-pressed=true] { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+    #mbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+    .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { bottom: var(--mb); }
+    #zoomhint { top: calc(66px + env(safe-area-inset-top)); max-width: 72vw; text-align: center; }
+    #offline { top: calc(66px + env(safe-area-inset-top)); }
     select, input[type=text], input[type=search] { font-size: 16px; padding: 9px 10px; }
-    input[type=checkbox], input[type=radio] { width: 20px; height: 20px; }
-    .legend { gap: 2px; } .legend .row, .card > .row { min-height: 36px; }
+    input[type=radio] { width: 20px; height: 20px; }
+    #fp input[type=checkbox] { width: 40px; height: 24px; }
+    #fp input[type=checkbox]::before { width: 20px; height: 20px; }
+    #fp input[type=checkbox]:checked::before { transform: translateX(16px); }
+    #fp .row, .legend .row, .card > .row { min-height: 40px; }
+    button.lb { min-height: 44px; font-size: 16px; }
     input[type=range] { height: 30px; }
     .links .btn { font-size: 15px; padding: 9px 13px; }
-    #zoomhint { top: 12px; max-width: 72vw; text-align: center; }
     details.grp > summary { min-height: 46px; }
     table.kv button.sec { min-height: 38px; align-items: center; }
-    #hide-btn, #show-btn { display: none !important; }
-    #ptop { margin: 0 -14px 12px; padding: 12px 14px 0; }
-    #tab-layers input[type=checkbox] { width: 40px; height: 24px; }
-    #tab-layers input[type=checkbox]::before { width: 20px; height: 20px; }
-    #tab-layers input[type=checkbox]:checked::before { transform: translateX(16px); }
     .tabs button { font-size: 15px; padding: 11px 2px 10px; }
-    .sheet-open #toggle { left: auto; right: 10px; transform: none; bottom: calc(62vh + 10px); bottom: calc(62dvh + 10px); padding: 8px 16px; font-size: 14px; }
+    button.x { width: 40px; height: 40px; }
   }
 </style>
 </head>
 <body>
 <div id="app">
-  <aside id="panel">
-    <div id="ptop">
-      <div class="phead">
-        <h1>Brachflächen-Finder <span class="ver">Stand 24.11.2026</span></h1>
-        <button type="button" class="ghost icon" id="help-btn" aria-label="Anleitung" aria-pressed="false" title="Anleitung und Erklärung der Schichten">?</button>
-        <button type="button" id="hide-btn" title="Seitenleiste ausblenden"><span aria-hidden="true">‹</span> Ausblenden</button>
+  <main id="map">
+    <div id="zoomhint">Für Grundstücke näher heranzoomen</div>
+    <div id="fatal"><div><strong>Die Kartenbibliothek konnte nicht geladen werden.</strong><br>Die Seite braucht eine Internetverbindung und muss direkt im Browser geöffnet sein, nicht in einer Vorschau.</div></div>
+  </main>
+  <div class="warn" id="offline" hidden><b>Das ist eine gespeicherte Kopie der Seite.</b> Als Datei geöffnet fehlen Grundstücksdaten und Kopieren, und neue Funktionen kommen nicht an. Bitte die Seite über den Link öffnen und dort zum Startbildschirm hinzufügen.<br><a class="btn" href="https://johnsweat.github.io/brachflaechen-finder/">Aktuelle Seite öffnen</a></div>
+  <div id="rail">
+    <form id="qf" class="search float"><input type="search" id="q" placeholder="Ort oder Adresse suchen" aria-label="Ort oder Adresse suchen" enterkeyhint="search"><button type="submit" class="qbtn" title="Suchen"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 4 4"/></svg><span class="vh">Suchen</span></button></form>
+    <div id="results" class="float"></div>
+    <div id="lyrbox" class="float">
+      <div class="lyr-head"><h2 id="lyr-h">Schichten <span class="tb-n" id="lyr-n"></span></h2><button type="button" class="linkbtn" id="act-off">alle aus</button><button type="button" class="x" id="lyr-min" aria-expanded="true" aria-controls="lyr-list" title="Schichten zuklappen"><span aria-hidden="true">‹</span><span class="vh">Schichten zuklappen</span></button></div>
+      <input type="search" id="lsearch" placeholder="Schicht finden, z. B. Lärm, Bus" aria-label="Schicht finden" enterkeyhint="search">
+      <p class="hint" id="lsearch-none" hidden>Keine Schicht gefunden.</p>
+      <nav id="lyr-list" aria-labelledby="lyr-h"></nav>
+      <div class="presets" role="group" aria-label="Schnellansicht">
+        <button type="button" data-preset="brache" title="Grundstücke, Kataster, Förderung, altes Luftbild">Brachen finden</button>
+        <button type="button" data-preset="lage" title="Grundstücke, Hochwasser, Lärm, Öffis">Lage prüfen</button>
+        <button type="button" data-preset="wien" title="Grundstücke, Widmung, Bau, Verfahren">Wien planen</button>
       </div>
-      <form id="qf" class="search"><input type="search" id="q" placeholder="Ort oder Adresse suchen" aria-label="Ort oder Adresse suchen" enterkeyhint="search"><button type="submit">Suchen</button></form>
-      <div id="results"></div>
-      <input type="file" id="bk-file" accept="application/json,.json" hidden>
+    </div>
+    <div class="tools float" role="group" aria-label="Fenster rechts">
+      <button type="button" data-open="point">Punkt</button>
+      <button type="button" data-open="cand">Kandidaten</button>
+      <button type="button" data-open="lists">Listen <span class="tb-n" id="tool-lists-n"></span></button>
+      <button type="button" data-open="help" title="Anleitung"><span aria-hidden="true">?</span><span class="vh">Anleitung</span></button>
+    </div>
+  </div>
+  <section id="fp" class="float" hidden aria-labelledby="fp-title">
+    <div class="fp-head"><button type="button" class="x" id="fp-back" title="Zurück zu allen Schichten"><span aria-hidden="true">‹</span><span class="vh">Zurück zu allen Schichten</span></button><i id="fp-sw"></i><h2 id="fp-title">Schicht</h2><button type="button" class="x" id="fp-close" title="Filter schließen"><span aria-hidden="true">×</span><span class="vh">Filter schließen</span></button></div>
+    <label class="master" id="fp-master">Schicht anzeigen <input type="checkbox" id="fp-on"></label>
+    <div id="fp-body">
+      <details class="lyr" id="base-card" data-name="Grundkarte" data-c="#8d9892" hidden>
+        <summary>Grundkarte und Grenzen</summary>
+        <div class="gbody legend">
+          <div class="row"><input type="radio" name="base" id="b-ortho" value="ortho" checked><label for="b-ortho">Luftbild aktuell</label><span class="dot" data-dot="base"></span></div>
+          <div class="row"><input type="radio" name="base" id="b-grau" value="grau"><label for="b-grau">Karte grau</label></div>
+          <div class="row"><input type="radio" name="base" id="b-none" value="none"><label for="b-none">keine Grundkarte</label></div>
+          <div class="row"><input type="checkbox" id="l-overlay" checked><label for="l-overlay">Straßennamen, Orte, Bezirke, Hausnummern</label></div>
+          <div class="row"><input type="checkbox" id="l-pg" checked><span class="sw line" style="border-top-color:#fff"></span><label for="l-pg">Gemeindegrenzen</label></div>
+          <div class="row"><input type="checkbox" id="l-kg"><span class="sw line" style="border-top:3px dashed #ff4fd8;box-shadow:none"></span><label for="l-kg">Katastralgemeinden mit Namen</label></div>
+        </div>
+      </details>
+
+      <details class="lyr" id="lyr-gst" data-name="Grundstücke" data-c="#ffd400" data-def="l-gst l-gnr n-57" hidden>
+        <summary>Grundstücke</summary>
+        <div class="gbody legend">
+          <div class="row"><input type="checkbox" id="l-gst"><span class="sw line"></span><label for="l-gst">Grundstücksgrenzen (ab Zoom 14)</label><span class="dot" data-dot="kataster"></span></div>
+          <div class="row"><input type="checkbox" id="l-gnr"><label for="l-gnr">Grundstücksnummern (ab Zoom 16)</label></div>
+          <p class="sub-h">Nutzung laut Kataster</p>
+          <div class="row"><input type="checkbox" id="n-57" checked><span class="sw" style="background:#e4572e"></span><label for="n-57">Verbuschte Flächen</label></div>
+          <div class="row"><input type="checkbox" id="n-52"><span class="sw" style="background:#8fd17f"></span><label for="n-52">Gärten</label></div>
+          <div class="row"><input type="checkbox" id="n-48"><span class="sw" style="background:#ecd86a"></span><label for="n-48">Äcker, Wiesen, Weiden</label></div>
+          <div class="row"><input type="checkbox" id="n-56"><span class="sw" style="background:#2e7d4f"></span><label for="n-56">Wald</label></div>
+          <div class="row"><input type="checkbox" id="n-41"><span class="sw" style="background:#c9667a"></span><label for="n-41">Gebäude</label></div>
+        </div>
+      </details>
+
+      <details class="lyr" id="lyr-wb" data-name="Luftbilder früher" data-c="#c9a227" data-def="l-wayback" hidden>
+        <summary>Luftbilder früher</summary>
+        <div class="gbody">
+          <div class="row"><input type="checkbox" id="l-wayback"><label for="l-wayback">Früheres Luftbild zeigen</label><span class="dot" data-dot="wayback"></span></div>
+          <div class="ctl" data-dep="l-wayback">
+            <label>Bild
+              <select id="wb-release"><option>wird geladen…</option></select>
+            </label>
+            <label>Deckkraft <input type="range" id="wb-op" min="0" max="100" value="100"></label>
+          </div>
+          <button type="button" class="ghost" id="wb-flip" data-dep="l-wayback" style="margin-top:8px">Alt ↔ Neu umschalten</button>
+          <p class="hint" id="wb-date" data-dep="l-wayback">Aufnahmedatum: Schicht einschalten.</p>
+        </div>
+      </details>
+
+      <details class="lyr" id="agrar-card" data-name="Landwirtschaft" data-c="#228b22" data-def="l-invekos" hidden>
+        <summary>Landwirtschaft</summary>
+        <div class="gbody">
+          <div class="row"><input type="checkbox" id="l-invekos"><span class="sw" style="background:#228b22"></span><label for="l-invekos">Gemeldete Feldstücke, INVEKOS (ab Zoom 12)</label><span class="dot" data-dot="invekos"></span></div>
+          <div class="ctl" data-dep="l-invekos">
+            <label>Antragsjahr
+              <select id="iv-select"><option value="inspire_feldstuecke_2021">2021</option></select>
+            </label>
+            <label>Deckkraft <input type="range" id="iv-op" min="0" max="100" value="55"></label>
+          </div>
+          <p class="sub-h">Agraratlas <span class="dot" data-dot="agrar" style="display:inline-block;vertical-align:middle"></span></p>
+          <div class="legend">
+            <div class="row"><input type="checkbox" id="a-bio"><span class="sw" style="background:#00c2a8"></span><label for="a-bio">Biologisch bewirtschaftete Felder</label></div>
+            <div class="row"><input type="checkbox" id="a-brache"><span class="sw" style="background:#b05cff"></span><label for="a-brache">Gemeldete Brachen</label></div>
+            <div class="row"><input type="checkbox" id="a-schlag"><span class="sw line" style="border-top-color:#fff"></span><label for="a-schlag">Alle Schläge mit Kultur (Name ab Zoom 15)</label></div>
+            <div class="row"><input type="checkbox" id="a-natura"><span class="sw" style="background:#ffe600"></span><label for="a-natura">Natura 2000 (gelb FFH, braun Vogelschutz)</label></div>
+            <div class="row"><input type="checkbox" id="a-feucht"><span class="sw" style="background:#74d8f9"></span><label for="a-feucht">Feuchtgebiete und Torfflächen</label></div>
+            <div class="row"><input type="checkbox" id="a-hang"><label for="a-hang">Hangneigung</label></div>
+          </div>
+          <p class="hint" id="agrar-hint">Felder ab Zoom 12.</p>
+        </div>
+      </details>
+
+      <details class="lyr" id="boden-card" data-name="Boden, Grundwasser" data-c="#a0785a" data-def="l-boden" hidden>
+        <summary>Boden, Klima, Grundwasser</summary>
+        <div class="gbody">
+          <div class="row"><input type="checkbox" id="l-boden"><label for="l-boden">Bodenkarte eBOD (Äcker und Wiesen)</label><span class="dot" data-dot="boden"></span></div>
+          <div class="ctl" data-dep="l-boden">
+            <label>Zeigt
+              <select id="boden-attr">
+                <option value="ackerwert">Eignung als Acker (auch für Gemüse)</option>
+                <option value="gruenlandwert">Eignung als Grünland (Wiese, Weide)</option>
+                <option value="wasserverhaeltnisse">Wasserversorgung</option>
+                <option value="nutzbare_feldkapazitaet">Wasserspeicher</option>
+                <option value="gruendigkeit">Gründigkeit (für Wurzeln)</option>
+                <option value="bodenart">Bodenart</option>
+              </select>
+            </label>
+            <label>Deckkraft <input type="range" id="boden-op" min="0" max="100" value="55"></label>
+          </div>
+          <div class="swl" id="boden-lg" data-dep="l-boden" style="margin:6px 0 4px"></div>
+          <div class="row"><input type="checkbox" id="w-gw"><span class="sw pt" style="background:#2563eb"></span><label for="w-gw">Grundwasser-Messstellen (eHYD)</label><span class="dot" data-dot="w-gw"></span></div>
+          <p class="hint">Beim angeklickten Punkt stehen Boden, Wasserhaushalt, Sonne, Frost und Regen sowie die nächste Grundwasser-Messstelle. Die Bodenkarte deckt nur Äcker und Wiesen ab; Wald, Gärten im Ort und Bauland sind nicht kartiert.</p>
+        </div>
+      </details>
+
+      <details class="lyr" id="wald-card" data-name="Wald und Wandern" data-c="#2e7d4f" data-def="w-wep w-wander" hidden>
+        <summary>Wald und Wandern</summary>
+        <div class="gbody legend">
+          <div class="row"><input type="checkbox" id="w-wep"><label for="w-wep">Waldentwicklungsplan: Leitfunktion des Waldes</label><span class="dot" data-dot="w-wep"></span></div>
+          <div class="swl" data-dep="w-wep"><span><i style="background:#107e00"></i>Nutzung</span><span><i style="background:#b51523"></i>Schutz</span><span><i style="background:#2e3785"></i>Wohlfahrt (Klima, Wasser, Luft)</span><span><i style="background:#f6f825"></i>Erholung</span></div>
+          <div class="row"><input type="checkbox" id="w-schutzw"><label for="w-schutzw">Hinweiskarte Schutzwald</label><span class="dot" data-dot="w-schutzw"></span></div>
+          <div class="row"><input type="checkbox" id="w-bannw"><label for="w-bannw">Bannwald</label><span class="dot" data-dot="w-bannw"></span></div>
+          <div class="row"><input type="checkbox" id="w-wander"><span class="sw line" style="border-top-color:#d6001c"></span><label for="w-wander">Markierte Wanderwege</label><span class="dot" data-dot="w-wander"></span></div>
+          <p class="hint">Beim angeklickten Punkt stehen der nächste Wald, die Waldfunktion laut Waldentwicklungsplan mit Bericht und ob dort Schutz- oder Bannwald ist.</p>
+        </div>
+      </details>
+
+      <details class="lyr" id="lyr-hq" data-name="Hochwasser, Lärm, Netz" data-c="#4aa3ff" data-def="l-hq" hidden>
+        <summary>Hochwasser, Lärm, Internet</summary>
+        <div class="gbody legend">
+          <div class="row"><input type="checkbox" id="l-hq"><span class="sw" style="background:#4aa3ff"></span><label for="l-hq">Hochwasser HQ100 (ab Zoom 11)</label><span class="dot" data-dot="hq"></span></div>
+          <div class="row"><input type="checkbox" id="w-lstr"><label for="w-lstr">Straßenlärm, Mittel über 24 Stunden</label><span class="dot" data-dot="w-lstr"></span></div>
+          <div class="row"><input type="checkbox" id="w-lbahn"><label for="w-lbahn">Bahnlärm, Mittel über 24 Stunden</label><span class="dot" data-dot="w-lbahn"></span></div>
+          <div class="row"><input type="checkbox" id="w-lflug"><label for="w-lflug">Fluglärm, Mittel über 24 Stunden</label><span class="dot" data-dot="w-lflug"></span></div>
+          <div class="row"><input type="checkbox" id="w-lind"><label for="w-lind">Lärm großer Industrieanlagen</label><span class="dot" data-dot="w-lind"></span></div>
+          <img class="lgimg" data-dep="w-lstr w-lbahn w-lflug w-lind" alt="Legende Lärm in Dezibel" loading="lazy" src="https://inspire.lfrz.gv.at/000804/ows?service=WMS&amp;version=1.3.0&amp;request=GetLegendGraphic&amp;format=image%2Fpng&amp;width=20&amp;height=20&amp;layer=2022_IPPC_24H_ZONEN_OE">
+          <div class="row"><input type="checkbox" id="w-ruhig"><label for="w-ruhig">Ruhige Gebiete laut Aktionsplan 2024</label><span class="dot" data-dot="w-ruhig"></span></div>
+          <div class="row"><input type="checkbox" id="w-bbfix"><label for="w-bbfix">Breitband Festnetz</label><span class="dot" data-dot="w-bbfix"></span></div>
+          <div class="row"><input type="checkbox" id="w-bbmob"><label for="w-bbmob">Mobilfunk-Versorgung</label><span class="dot" data-dot="w-bbmob"></span></div>
+          <div style="display:flex;flex-wrap:wrap" data-dep="w-bbfix w-bbmob"><img class="lgimg" alt="Legende Festnetz" loading="lazy" src="https://breitbandatlas.gv.at/images/fixed.png"><img class="lgimg" alt="Legende Mobilfunk" loading="lazy" src="https://breitbandatlas.gv.at/images/mobile.png"></div>
+          <p class="hint">Die Lärmzonen erscheinen erst beim Hineinzoomen.</p>
+        </div>
+      </details>
+
+
+      <details class="lyr" id="lyr-oef" data-name="Öffis" data-c="#0b3d91" data-def="w-ubahn w-sbahn w-bim w-wlb w-bus" data-wien hidden>
+        <summary>Öffis</summary>
+        <div class="gbody legend">
+          <div class="row"><input type="checkbox" id="w-ubahn"><span class="sw line" style="border-top-color:#e3000f"></span><label for="w-ubahn">U-Bahn</label><span class="cnt" data-cnt="w-ubahn"></span></div>
+          <div class="swl" data-dep="w-ubahn"><span><i style="background:#e3000f"></i>U1</span><span><i style="background:#a762a3"></i>U2</span><span><i style="background:#ee7d00"></i>U3</span><span><i style="background:#319f49"></i>U4</span><span><i style="background:#9d6930"></i>U6</span></div>
+          <div class="row"><input type="checkbox" id="w-sbahn"><span class="sw line" style="border-top-color:#0a64ad"></span><label for="w-sbahn">S-Bahn und Regionalzüge</label><span class="cnt" data-cnt="w-sbahn"></span></div>
+          <div class="row"><input type="checkbox" id="w-bim"><span class="sw line" style="border-top-color:#d1202f"></span><label for="w-bim">Straßenbahn</label><span class="cnt" data-cnt="w-bim"></span></div>
+          <div class="row"><input type="checkbox" id="w-wlb"><span class="sw line" style="border-top-color:#00838f"></span><label for="w-wlb">Badner Bahn</label><span class="cnt" data-cnt="w-wlb"></span></div>
+          <div class="row"><input type="checkbox" id="w-bus"><span class="sw line" style="border-top-color:#3d5a80"></span><label for="w-bus">Busse (ab Zoom 12)</label><span class="cnt" data-cnt="w-bus"></span></div>
+          <div class="swl" data-dep="w-bus"><span><i style="background:#3d5a80"></i>Stadtbus</span><span><i style="background:#a0522d"></i>Regionalbus</span></div>
+          <div class="row"><input type="checkbox" id="w-nbus"><span class="sw dash" style="border-top-color:#222"></span><label for="w-nbus">Nacht- und Rufbusse (ab Zoom 12)</label><span class="cnt" data-cnt="w-nbus"></span></div>
+          <div class="row"><input type="checkbox" id="w-halt"><span class="sw pt" style="background:#0b3d91"></span><label for="w-halt">Haltestellen mit Linien (ab Zoom 13)</label><span class="cnt" data-cnt="w-halt"></span></div>
+          <div class="swl" data-dep="w-halt"><span><i style="background:#0b3d91"></i>U-Bahn</span><span><i style="background:#0a64ad"></i>Zug</span><span><i style="background:#d1202f"></i>Straßenbahn</span><span><i style="background:#3d5a80"></i>Bus</span><span><i style="background:#a0522d"></i>Regionalbus</span></div>
+        </div>
+      </details>
+
+      <details class="lyr" id="lyr-mob" data-name="E-Laden, Leihrad, Taxi" data-c="#16a34a" data-def="w-elade w-car w-rad w-taxi" data-wien hidden>
+        <summary>E-Laden, Carsharing, Leihrad, Taxi</summary>
+        <div class="gbody legend">
+          <div class="row"><input type="checkbox" id="w-elade"><span class="sw pt" style="background:#16a34a"></span><label for="w-elade">E-Ladestationen</label><span class="cnt" data-cnt="w-elade"></span></div>
+          <div class="row"><input type="checkbox" id="w-car"><span class="sw pt" style="background:#7c3aed"></span><label for="w-car">Carsharing-Stellplätze</label><span class="cnt" data-cnt="w-car"></span></div>
+          <div class="row"><input type="checkbox" id="w-rad"><span class="sw pt" style="background:#e11d48"></span><label for="w-rad">Leihrad-Stationen WienMobil Rad</label><span class="cnt" data-cnt="w-rad"></span></div>
+          <div class="row"><input type="checkbox" id="w-taxi"><span class="sw pt" style="background:#facc15"></span><label for="w-taxi">Taxistandplätze</label><span class="cnt" data-cnt="w-taxi"></span></div>
+        </div>
+      </details>
+
+      <details class="lyr" id="lyr-rad" data-name="Rad" data-c="#15803d" data-def="w-radweg w-hrn" data-wien hidden>
+        <summary>Rad</summary>
+        <div class="gbody legend">
+          <div class="row"><input type="checkbox" id="w-radweg"><span class="sw line" style="border-top-color:#15803d"></span><label for="w-radweg">Radwege nach Art (ab Zoom 14)</label><span class="cnt" data-cnt="w-radweg"></span></div>
+          <div class="swl" data-dep="w-radweg"><span><i style="background:#15803d"></i>getrennt vom Autoverkehr</span><span><i style="background:#4ade80"></i>markiert</span><span><i style="background:#2563eb"></i>Radroute</span><span><i style="background:#a16207"></i>Gelände</span></div>
+          <div class="row"><input type="checkbox" id="w-hrn"><span class="sw line" style="border-top-color:#f97316"></span><label for="w-hrn">Hauptradverkehrsnetz (ab Zoom 12)</label><span class="cnt" data-cnt="w-hrn"></span></div>
+          <div class="swl" data-dep="w-hrn"><span><i style="background:#c2410c"></i>Basisroute</span><span><i style="background:#f97316"></i>Grundnetz</span><span><i style="background:#fdba74"></i>erweitertes Grundnetz</span></div>
+          <div class="row"><input type="checkbox" id="w-radplan"><span class="sw dash" style="border-top-color:#ea580c"></span><label for="w-radplan">Hauptradverkehrsnetz, Planung</label><span class="cnt" data-cnt="w-radplan"></span></div>
+        </div>
+      </details>
+
+      <details class="lyr" id="lyr-park" data-name="Parken, ruhige Straßen" data-c="#1d4ed8" data-def="w-kpz w-garage" data-wien hidden>
+        <summary>Parken und ruhige Straßen</summary>
+        <div class="gbody legend">
+          <div class="row"><input type="checkbox" id="w-kpz"><span class="sw" style="background:rgba(59,130,246,.3);border-color:#1d4ed8"></span><label for="w-kpz">Kurzparkzonen mit Zeiten</label><span class="cnt" data-cnt="w-kpz"></span></div>
+          <div class="row"><input type="checkbox" id="w-garage"><span class="sw pt" style="background:#1d4ed8"></span><label for="w-garage">Garagen, große Punkte = Park &amp; Ride</label><span class="cnt" data-cnt="w-garage"></span></div>
+          <div class="row"><input type="checkbox" id="w-t30"><span class="sw" style="background:rgba(234,179,8,.45)"></span><label for="w-t30">Tempo-30-Zonen</label><span class="cnt" data-cnt="w-t30"></span></div>
+          <div class="row"><input type="checkbox" id="w-begeg"><span class="sw" style="background:rgba(20,184,166,.55)"></span><label for="w-begeg">Begegnungszonen</label><span class="cnt" data-cnt="w-begeg"></span></div>
+          <div class="row"><input type="checkbox" id="w-wohnstr"><span class="sw" style="background:rgba(244,114,182,.6)"></span><label for="w-wohnstr">Wohnstraßen</label><span class="cnt" data-cnt="w-wohnstr"></span></div>
+          <div class="row"><input type="checkbox" id="w-fuzo"><span class="sw" style="background:rgba(168,85,247,.6)"></span><label for="w-fuzo">Fußgängerzonen</label><span class="cnt" data-cnt="w-fuzo"></span></div>
+        </div>
+      </details>
+
+      <details class="lyr" id="lyr-bau" data-name="Bau und Planung" data-c="#dc2626" data-def="w-baust w-ubplan w-bimplan w-strplan" data-wien hidden>
+        <summary>Was gebaut und geplant wird</summary>
+        <div class="gbody legend">
+          <div class="row"><input type="checkbox" id="w-baust"><span class="sw pt" style="background:#dc2626"></span><label for="w-baust">Baustellen mit Beginn und Ende</label><span class="cnt" data-cnt="w-baust"></span></div>
+          <div class="swl" data-dep="w-baust"><span><i style="background:#dc2626"></i>läuft</span><span><i style="background:#f59e0b"></i>beginnt bald</span><span>Datum ab Zoom 14</span></div>
+          <div class="row"><input type="checkbox" id="w-ubplan"><span class="sw dash" style="border-top-color:#00a3a6"></span><label for="w-ubplan">U-Bahn-Ausbau U2/U5 mit Stationen</label><span class="cnt" data-cnt="w-ubplan"></span></div>
+          <div class="row"><input type="checkbox" id="w-bimplan"><span class="sw dash" style="border-top-color:#d1202f"></span><label for="w-bimplan">Neue Straßenbahnstrecken</label><span class="cnt" data-cnt="w-bimplan"></span></div>
+          <div class="row"><input type="checkbox" id="w-strplan"><span class="sw dash" style="border-top-color:#b45309"></span><label for="w-strplan">Straßenplanung: Autobahn, Schnellstraße, Hauptstraße</label><span class="cnt" data-cnt="w-strplan"></span></div>
+          <div class="row"><input type="checkbox" id="w-transf"><span class="sw" style="background:rgba(244,63,94,.45)"></span><label for="w-transf">Umbruchflächen und Großbaustellen</label><span class="cnt" data-cnt="w-transf"></span></div>
+          <div id="zp" hidden>
+            <p class="sub-h">Zeitplan im Kartenausschnitt <span id="zp-n"></span></p>
+            <div id="zp-list" class="zp"></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="lyr" id="lyr-wid" data-name="Widmung" data-c="#ffa64c" data-def="w-fwp" data-wien hidden>
+        <summary>Widmung und Bauverfahren</summary>
+        <div class="gbody legend">
+          <div class="row"><input type="checkbox" id="w-fwp"><label for="w-fwp">Flächenwidmungsplan (amtlich, farbig)</label><span class="dot" data-dot="w-fwp"></span></div>
+          <div class="ctl" data-dep="w-fwp" style="margin:0 0 4px 24px"><label>Deckkraft <input type="range" id="w-fwp-op" min="0" max="100" value="60"></label></div>
+          <div class="swl" data-dep="w-fwp"><span><i style="background:#ffa64c"></i>Wohngebiet</span><span><i style="background:#c08065"></i>Gemischtes Baugebiet</span><span><i style="background:#981a1b"></i>Geschäftsviertel</span><span><i style="background:#ffbfab"></i>Gartensiedlung</span><span><i style="background:#d980fe"></i>Betriebsbaugebiet</span><span><i style="background:#9a00ff"></i>Industriegebiet</span><span><i style="background:#cd9933"></i>Sondergebiet</span><span><i style="background:#fefacb"></i>Ländliches Gebiet</span><span><i style="background:#4dcca1"></i>Wald- und Wiesengürtel, Parkschutz</span><span><i style="background:#adff2e"></i>Erholung: Park, Kleingarten, Sport</span><span><i style="background:#a3ff74"></i>Friedhof</span><span><i style="background:#b3b3b3"></i>Verkehrsband</span></div>
+          <div class="row"><input type="checkbox" id="w-fwpcode"><label for="w-fwpcode">Widmungs-Kürzel wie W1, SWW, EKL (ab Zoom 15)</label><span class="dot" data-dot="w-fwpcode"></span></div>
+          <div class="row"><input type="checkbox" id="w-verf"><span class="sw" style="background:rgba(37,99,235,.35);border-color:#1e40af"></span><label for="w-verf">Widmungsverfahren mit öffentlicher Auflage</label><span class="cnt" data-cnt="w-verf"></span></div>
+          <div class="row"><input type="checkbox" id="w-bausp"><span class="sw" style="background:rgba(220,38,38,.3);border-color:#991b1b"></span><label for="w-bausp">Bausperren</label><span class="cnt" data-cnt="w-bausp"></span></div>
+          <div class="row"><input type="checkbox" id="w-erp"><span class="sw" style="background:rgba(14,165,233,.3);border-color:#0369a1"></span><label for="w-erp">Klimaschutzgebiete (Energieraumplan)</label><span class="cnt" data-cnt="w-erp"></span></div>
+        </div>
+      </details>
+
+      <details class="lyr" id="lyr-en" data-name="Energie, Industrie" data-c="#0ea5e9" data-def="w-energie w-pv" data-wien hidden>
+        <summary>Strom, Energie, Industrie</summary>
+        <div class="gbody legend">
+          <div class="row"><input type="checkbox" id="w-energie"><span class="sw pt" style="background:#0ea5e9"></span><label for="w-energie">Kraftwerke und Energieanlagen, auch Windräder</label><span class="cnt" data-cnt="w-energie"></span></div>
+          <div class="swl" data-dep="w-energie"><span><i style="background:#0ea5e9"></i>Wind</span><span><i style="background:#f59e0b"></i>Sonne</span><span><i style="background:#1d4ed8"></i>Wasser</span><span><i style="background:#6b7280"></i>Gas</span><span><i style="background:#7c2d12"></i>Abfall</span><span><i style="background:#65a30d"></i>Biomasse, Deponiegas</span><span><i style="background:#db2777"></i>Abwärme, Wärmepumpe</span></div>
+          <div class="row"><input type="checkbox" id="w-pv"><span class="sw pt" style="background:#fbbf24"></span><label for="w-pv">Geförderte PV-Anlagen ab 100 kWp</label><span class="cnt" data-cnt="w-pv"></span></div>
+          <div class="row"><input type="checkbox" id="w-indw"><span class="sw" style="background:#9a00ff"></span><label for="w-indw">Industrie- und Betriebsbaugebiete laut Widmung</label><span class="cnt" data-cnt="w-indw"></span></div>
+          <div class="row"><input type="checkbox" id="w-indr"><span class="sw" style="background:#b91c1c"></span><label for="w-indr">Tatsächlich genutzt: Industrie, Energie, Deponie, Lager, Militär</label><span class="cnt" data-cnt="w-indr"></span></div>
+          <div class="swl" data-dep="w-indr"><span><i style="background:#b91c1c"></i>Industrie, Gewerbe</span><span><i style="background:#f59e0b"></i>Energieversorgung</span><span><i style="background:#78350f"></i>Kläranlage, Deponie</span><span><i style="background:#475569"></i>Logistik, Lager</span><span><i style="background:#4d7c0f"></i>Militär</span></div>
+        </div>
+      </details>
+    </div>
+  </section>
+  <aside id="panel" class="float" hidden aria-label="Punkt, Kandidaten und Listen">
+    <div id="ptop">
       <div class="tabs" role="tablist" aria-label="Bereiche">
-        <button type="button" role="tab" id="tb-layers" data-tab="layers" aria-controls="tab-layers">Ebenen <span class="tb-n" id="tb-layers-n"></span></button>
         <button type="button" role="tab" id="tb-point" data-tab="point" aria-controls="tab-point">Punkt</button>
         <button type="button" role="tab" id="tb-cand" data-tab="cand" aria-controls="tab-cand">Kandidaten</button>
         <button type="button" role="tab" id="tb-lists" data-tab="lists" aria-controls="tab-lists">Listen <span class="tb-n" id="tb-lists-n"></span></button>
+        <button type="button" role="tab" id="tb-help" data-tab="help" aria-controls="tab-help" title="Anleitung"><span aria-hidden="true">?</span><span class="vh">Anleitung</span></button>
       </div>
+      <button type="button" class="x" id="dock-close" title="Fenster schließen"><span aria-hidden="true">×</span><span class="vh">Fenster schließen</span></button>
     </div>
-    <div class="warn" id="offline" hidden><b>Das ist eine gespeicherte Kopie der Seite.</b> Als Datei geöffnet fehlen Grundstücksdaten und Kopieren, und neue Funktionen kommen nicht an. Bitte die Seite über den Link öffnen und dort zum Startbildschirm hinzufügen.<br><a class="btn" href="https://johnsweat.github.io/brachflaechen-finder/">Aktuelle Seite öffnen</a></div>
-
-    <section class="pane" id="tab-help" role="tabpanel" aria-label="Anleitung" hidden>
+    <input type="file" id="bk-file" accept="application/json,.json" hidden>
+    <section class="pane" id="tab-help" role="tabpanel" aria-labelledby="tb-help" hidden>
       <div class="card" id="help">
+        <h1>Brachflächen-Finder <span class="ver">Stand 7.12.2026</span></h1>
         <p class="sub" style="margin-top:0">Verwilderte Grundstücke in Österreich am Bildschirm aufspüren: Luftbild, Kataster, Agrarförderung und Street View in einer Karte; in Wien auch Öffis, Widmung, Planungen und Energieanlagen.</p>
         <p class="sub-h" style="margin-top:0"><b>So gehst du vor</b></p>
         <ol class="how">
-          <li><b>Suchen:</b> Ort oder Adresse eingeben. Eine Adresse oder Straße wird markiert wie ein Klick; die Daten stehen dann im Reiter „Punkt“.</li>
-          <li><b>Hinzoomen:</b> Ab Zoom 14 lassen sich Grundstücke anklicken. Grenzen und Nummern sind beim Start aus; du schaltest sie im Reiter „Ebenen“ unter „Grundstücke“ dazu, die Schnellansicht „Brachen finden“ bringt sie gleich mit. Im Reiter „Ebenen“ schaltest du dazu, was du brauchst; „Ausblenden“ oben gibt der Karte den ganzen Platz.</li>
+          <li><b>Suchen:</b> Ort oder Adresse eingeben. Eine Adresse oder Straße wird markiert wie ein Klick; die Daten stehen dann rechts unter „Punkt“.</li>
+          <li><b>Hinzoomen:</b> Ab Zoom 14 lassen sich Grundstücke anklicken. Grenzen und Nummern sind beim Start aus. Links unter „Schichten“ tippst du an, was du sehen willst, etwa „Grundstücke“: Die Schicht wird eingeblendet, daneben stehen ihre Filter zum Ein- und Ausschalten. „Brachen finden“ unten in der Liste schaltet die passenden Schichten auf einmal ein, ‹ klappt die Liste zu.</li>
           <li><b>Verwilderung erkennen:</b> Bei „Luftbilder früher“ ein altes Bild einschalten und mit „Alt ↔ Neu“ vergleichen. Wo früher Beete waren und heute Gebüsch ist, kümmert sich niemand mehr.</li>
           <li><b>Bewirtschaftung prüfen:</b> Außerhalb des Orts „Landwirtschaft“ dazuschalten. Ist eine Wiese nicht mehr für Förderungen gemeldet, nutzt sie vermutlich niemand.</li>
           <li><b>Lage prüfen:</b> Beim angeklickten Punkt stehen Adresse, Grundstück und Hochwasser, in Wien auch die Widmung. Boden und Klima, Gemeinde und Ämter sowie Öffis und Wald klappst du bei Bedarf auf; was offen bleibt, lädt beim nächsten Punkt von selbst. Street View zeigt Zaun, Zufahrt und Briefkasten.</li>
           <li><b>Eigentümer finden:</b> Mit Katastralgemeinde und Einlagezahl bekommst du beim Bezirksgericht oder online einen Grundbuchauszug mit dem Eigentümer. Die Brief-Vorlage setzt alle Daten zum Grundstück ein.</li>
           <li><b>Merken:</b> Gute Funde kommen in die Merkliste; sie lässt sich als Tabelle für Excel speichern und mit „Sicherung speichern“ samt Inseraten auf ein anderes Gerät mitnehmen.</li>
-          <li><b>Automatisch suchen:</b> Der Reiter „Kandidaten“ listet verwilderte und nicht mehr gemeldete Flächen im sichtbaren Kartenausschnitt.</li>
+          <li><b>Automatisch suchen:</b> „Kandidaten“ listet verwilderte und nicht mehr gemeldete Flächen im sichtbaren Kartenausschnitt.</li>
         </ol>
         <details class="sub">
           <summary>Was die Kartenschichten zeigen</summary>
@@ -255,233 +517,10 @@
             <p><b>Strom, Energie, Industrie.</b> Kraftwerke und Energieanlagen der Stadt mit Leistung, darunter die Windräder, und größere geförderte PV-Anlagen. Die Widmung zeigt, wo Gewerbe und Industrie erlaubt sind; die Realnutzung 2024, wo tatsächlich Industrie, Lager, Deponien oder Militär sind.</p>
           </div>
         </details>
-        <p class="note">Punkt neben einer Schicht: grün = Daten kommen an, blau = lädt, gelb = teilweise, rot = der Server liefert nichts, grau = aus. Zahl neben einer Wien-Schicht: geladene Objekte.</p>
+        <p class="note">Punkt neben einem Filter: grün = Daten kommen an, blau = lädt, gelb = teilweise, rot = der Server liefert nichts, grau = aus. Zahl neben einem Wien-Filter: geladene Objekte. In der Liste steht neben einer Schicht, wie viele ihrer Filter an sind.</p>
         <p class="note">Verwildert heißt nicht verfügbar. Fast jedes Grundstück hat einen Eigentümer. Alle Daten ohne Gewähr.</p>
-        <div class="links"><button type="button" class="ghost" id="help-close">Zurück zu den Ebenen</button></div>
+        <div class="links"><button type="button" class="ghost" id="help-close">Schließen</button></div>
       </div>
-    </section>
-
-    <section class="pane" id="tab-layers" role="tabpanel" aria-labelledby="tb-layers">
-      <div class="act-head"><span class="lbl">Eingeschaltet <span id="act-n"></span></span><button type="button" class="linkbtn" id="act-off">alle aus</button></div>
-      <div id="chips"><span class="hint" id="chips-none">Keine Ebene eingeschaltet.</span></div>
-      <p class="lbl">Schnellansicht</p>
-      <div class="presets">
-        <button type="button" data-preset="brache">Brachen finden<span>Kataster, Förderung, alt/neu</span></button>
-        <button type="button" data-preset="lage">Lage prüfen<span>Hochwasser, Lärm, Öffis</span></button>
-        <button type="button" data-preset="wien">Wien planen<span>Widmung, Bau, Verfahren</span></button>
-      </div>
-      <input type="search" id="lsearch" placeholder="Ebene finden, z. B. Lärm, Bus, Widmung" aria-label="Ebene finden" enterkeyhint="search">
-      <p class="hint" id="lsearch-none" hidden>Keine Ebene gefunden.</p>
-    <h2>Karte: ganz Österreich</h2>
-
-    <details class="card grp" id="base-card">
-      <summary>Grundkarte und Grenzen <span class="gcount"></span></summary>
-      <div class="gbody legend">
-        <div class="row"><input type="radio" name="base" id="b-ortho" value="ortho" checked><label for="b-ortho">Luftbild aktuell</label><span class="dot" data-dot="base"></span></div>
-        <div class="row"><input type="radio" name="base" id="b-grau" value="grau"><label for="b-grau">Karte grau</label></div>
-        <div class="row"><input type="radio" name="base" id="b-none" value="none"><label for="b-none">keine Grundkarte</label></div>
-        <div class="row"><input type="checkbox" id="l-overlay" checked><label for="l-overlay">Straßennamen, Orte, Bezirke, Hausnummern</label></div>
-        <div class="row"><input type="checkbox" id="l-pg" checked><span class="sw line" style="border-top-color:#fff"></span><label for="l-pg">Gemeindegrenzen</label></div>
-        <div class="row"><input type="checkbox" id="l-kg"><span class="sw line" style="border-top:3px dashed #ff4fd8;box-shadow:none"></span><label for="l-kg">Katastralgemeinden mit Namen</label></div>
-      </div>
-    </details>
-
-    <details class="card grp">
-      <summary>Grundstücke <span class="gcount"></span></summary>
-      <div class="gbody legend">
-        <div class="row"><input type="checkbox" id="l-gst"><span class="sw line"></span><label for="l-gst">Grundstücksgrenzen (ab Zoom 14)</label><span class="dot" data-dot="kataster"></span></div>
-        <div class="row"><input type="checkbox" id="l-gnr"><label for="l-gnr">Grundstücksnummern (ab Zoom 16)</label></div>
-        <p class="sub-h">Nutzung laut Kataster</p>
-        <div class="row"><input type="checkbox" id="n-57" checked><span class="sw" style="background:#e4572e"></span><label for="n-57">Verbuschte Flächen</label></div>
-        <div class="row"><input type="checkbox" id="n-52"><span class="sw" style="background:#8fd17f"></span><label for="n-52">Gärten</label></div>
-        <div class="row"><input type="checkbox" id="n-48"><span class="sw" style="background:#ecd86a"></span><label for="n-48">Äcker, Wiesen, Weiden</label></div>
-        <div class="row"><input type="checkbox" id="n-56"><span class="sw" style="background:#2e7d4f"></span><label for="n-56">Wald</label></div>
-        <div class="row"><input type="checkbox" id="n-41"><span class="sw" style="background:#c9667a"></span><label for="n-41">Gebäude</label></div>
-      </div>
-    </details>
-
-    <details class="card grp">
-      <summary>Luftbilder früher <span class="gcount"></span></summary>
-      <div class="gbody">
-        <div class="row"><input type="checkbox" id="l-wayback"><label for="l-wayback">Früheres Luftbild zeigen</label><span class="dot" data-dot="wayback"></span></div>
-        <div class="ctl" data-dep="l-wayback">
-          <label>Bild
-            <select id="wb-release"><option>wird geladen…</option></select>
-          </label>
-          <label>Deckkraft <input type="range" id="wb-op" min="0" max="100" value="100"></label>
-        </div>
-        <button type="button" class="ghost" id="wb-flip" data-dep="l-wayback" style="margin-top:8px">Alt ↔ Neu umschalten</button>
-        <p class="hint" id="wb-date" data-dep="l-wayback">Aufnahmedatum: Schicht einschalten.</p>
-      </div>
-    </details>
-
-    <details class="card grp" id="agrar-card">
-      <summary>Landwirtschaft <span class="gcount"></span></summary>
-      <div class="gbody">
-        <div class="row"><input type="checkbox" id="l-invekos"><span class="sw" style="background:#228b22"></span><label for="l-invekos">Gemeldete Feldstücke, INVEKOS (ab Zoom 12)</label><span class="dot" data-dot="invekos"></span></div>
-        <div class="ctl" data-dep="l-invekos">
-          <label>Antragsjahr
-            <select id="iv-select"><option value="inspire_feldstuecke_2021">2021</option></select>
-          </label>
-          <label>Deckkraft <input type="range" id="iv-op" min="0" max="100" value="55"></label>
-        </div>
-        <p class="sub-h">Agraratlas <span class="dot" data-dot="agrar" style="display:inline-block;vertical-align:middle"></span></p>
-        <div class="legend">
-          <div class="row"><input type="checkbox" id="a-bio"><span class="sw" style="background:#00c2a8"></span><label for="a-bio">Biologisch bewirtschaftete Felder</label></div>
-          <div class="row"><input type="checkbox" id="a-brache"><span class="sw" style="background:#b05cff"></span><label for="a-brache">Gemeldete Brachen</label></div>
-          <div class="row"><input type="checkbox" id="a-schlag"><span class="sw line" style="border-top-color:#fff"></span><label for="a-schlag">Alle Schläge mit Kultur (Name ab Zoom 15)</label></div>
-          <div class="row"><input type="checkbox" id="a-natura"><span class="sw" style="background:#ffe600"></span><label for="a-natura">Natura 2000 (gelb FFH, braun Vogelschutz)</label></div>
-          <div class="row"><input type="checkbox" id="a-feucht"><span class="sw" style="background:#74d8f9"></span><label for="a-feucht">Feuchtgebiete und Torfflächen</label></div>
-          <div class="row"><input type="checkbox" id="a-hang"><label for="a-hang">Hangneigung</label></div>
-        </div>
-        <p class="hint" id="agrar-hint">Felder ab Zoom 12.</p>
-      </div>
-    </details>
-
-    <details class="card grp" id="boden-card">
-      <summary>Boden, Klima, Grundwasser <span class="gcount"></span></summary>
-      <div class="gbody">
-        <div class="row"><input type="checkbox" id="l-boden"><label for="l-boden">Bodenkarte eBOD (Äcker und Wiesen)</label><span class="dot" data-dot="boden"></span></div>
-        <div class="ctl" data-dep="l-boden">
-          <label>Zeigt
-            <select id="boden-attr">
-              <option value="ackerwert">Eignung als Acker (auch für Gemüse)</option>
-              <option value="gruenlandwert">Eignung als Grünland (Wiese, Weide)</option>
-              <option value="wasserverhaeltnisse">Wasserversorgung</option>
-              <option value="nutzbare_feldkapazitaet">Wasserspeicher</option>
-              <option value="gruendigkeit">Gründigkeit (für Wurzeln)</option>
-              <option value="bodenart">Bodenart</option>
-            </select>
-          </label>
-          <label>Deckkraft <input type="range" id="boden-op" min="0" max="100" value="55"></label>
-        </div>
-        <div class="swl" id="boden-lg" data-dep="l-boden" style="margin:6px 0 4px"></div>
-        <div class="row"><input type="checkbox" id="w-gw"><span class="sw pt" style="background:#2563eb"></span><label for="w-gw">Grundwasser-Messstellen (eHYD)</label><span class="dot" data-dot="w-gw"></span></div>
-        <p class="hint">Beim angeklickten Punkt stehen Boden, Wasserhaushalt, Sonne, Frost und Regen sowie die nächste Grundwasser-Messstelle. Die Bodenkarte deckt nur Äcker und Wiesen ab; Wald, Gärten im Ort und Bauland sind nicht kartiert.</p>
-      </div>
-    </details>
-
-    <details class="card grp" id="wald-card">
-      <summary>Wald und Wandern <span class="gcount"></span></summary>
-      <div class="gbody legend">
-        <div class="row"><input type="checkbox" id="w-wep"><label for="w-wep">Waldentwicklungsplan: Leitfunktion des Waldes</label><span class="dot" data-dot="w-wep"></span></div>
-        <div class="swl" data-dep="w-wep"><span><i style="background:#107e00"></i>Nutzung</span><span><i style="background:#b51523"></i>Schutz</span><span><i style="background:#2e3785"></i>Wohlfahrt (Klima, Wasser, Luft)</span><span><i style="background:#f6f825"></i>Erholung</span></div>
-        <div class="row"><input type="checkbox" id="w-schutzw"><label for="w-schutzw">Hinweiskarte Schutzwald</label><span class="dot" data-dot="w-schutzw"></span></div>
-        <div class="row"><input type="checkbox" id="w-bannw"><label for="w-bannw">Bannwald</label><span class="dot" data-dot="w-bannw"></span></div>
-        <div class="row"><input type="checkbox" id="w-wander"><span class="sw line" style="border-top-color:#d6001c"></span><label for="w-wander">Markierte Wanderwege</label><span class="dot" data-dot="w-wander"></span></div>
-        <p class="hint">Beim angeklickten Punkt stehen der nächste Wald, die Waldfunktion laut Waldentwicklungsplan mit Bericht und ob dort Schutz- oder Bannwald ist.</p>
-      </div>
-    </details>
-
-    <details class="card grp">
-      <summary>Hochwasser, Lärm, Internet <span class="gcount"></span></summary>
-      <div class="gbody legend">
-        <div class="row"><input type="checkbox" id="l-hq"><span class="sw" style="background:#4aa3ff"></span><label for="l-hq">Hochwasser HQ100 (ab Zoom 11)</label><span class="dot" data-dot="hq"></span></div>
-        <div class="row"><input type="checkbox" id="w-lstr"><label for="w-lstr">Straßenlärm, Mittel über 24 Stunden</label><span class="dot" data-dot="w-lstr"></span></div>
-        <div class="row"><input type="checkbox" id="w-lbahn"><label for="w-lbahn">Bahnlärm, Mittel über 24 Stunden</label><span class="dot" data-dot="w-lbahn"></span></div>
-        <div class="row"><input type="checkbox" id="w-lflug"><label for="w-lflug">Fluglärm, Mittel über 24 Stunden</label><span class="dot" data-dot="w-lflug"></span></div>
-        <div class="row"><input type="checkbox" id="w-lind"><label for="w-lind">Lärm großer Industrieanlagen</label><span class="dot" data-dot="w-lind"></span></div>
-        <img class="lgimg" data-dep="w-lstr w-lbahn w-lflug w-lind" alt="Legende Lärm in Dezibel" loading="lazy" src="https://inspire.lfrz.gv.at/000804/ows?service=WMS&amp;version=1.3.0&amp;request=GetLegendGraphic&amp;format=image%2Fpng&amp;width=20&amp;height=20&amp;layer=2022_IPPC_24H_ZONEN_OE">
-        <div class="row"><input type="checkbox" id="w-ruhig"><label for="w-ruhig">Ruhige Gebiete laut Aktionsplan 2024</label><span class="dot" data-dot="w-ruhig"></span></div>
-        <div class="row"><input type="checkbox" id="w-bbfix"><label for="w-bbfix">Breitband Festnetz</label><span class="dot" data-dot="w-bbfix"></span></div>
-        <div class="row"><input type="checkbox" id="w-bbmob"><label for="w-bbmob">Mobilfunk-Versorgung</label><span class="dot" data-dot="w-bbmob"></span></div>
-        <div style="display:flex;flex-wrap:wrap" data-dep="w-bbfix w-bbmob"><img class="lgimg" alt="Legende Festnetz" loading="lazy" src="https://breitbandatlas.gv.at/images/fixed.png"><img class="lgimg" alt="Legende Mobilfunk" loading="lazy" src="https://breitbandatlas.gv.at/images/mobile.png"></div>
-        <p class="hint">Die Lärmzonen erscheinen erst beim Hineinzoomen.</p>
-      </div>
-    </details>
-
-    <h2>Karte: nur Wien</h2>
-    <p class="hint" style="margin:-2px 0 8px">Offene Daten der Stadt Wien; Öffis reichen ins Umland. Antippen eines Objekts zeigt Details im Reiter „Punkt“.</p>
-
-    <details class="card grp">
-      <summary>Öffis <span class="gcount"></span></summary>
-      <div class="gbody legend">
-        <div class="row"><input type="checkbox" id="w-ubahn"><span class="sw line" style="border-top-color:#e3000f"></span><label for="w-ubahn">U-Bahn</label><span class="cnt" data-cnt="w-ubahn"></span></div>
-        <div class="swl" data-dep="w-ubahn"><span><i style="background:#e3000f"></i>U1</span><span><i style="background:#a762a3"></i>U2</span><span><i style="background:#ee7d00"></i>U3</span><span><i style="background:#319f49"></i>U4</span><span><i style="background:#9d6930"></i>U6</span></div>
-        <div class="row"><input type="checkbox" id="w-sbahn"><span class="sw line" style="border-top-color:#0a64ad"></span><label for="w-sbahn">S-Bahn und Regionalzüge</label><span class="cnt" data-cnt="w-sbahn"></span></div>
-        <div class="row"><input type="checkbox" id="w-bim"><span class="sw line" style="border-top-color:#d1202f"></span><label for="w-bim">Straßenbahn</label><span class="cnt" data-cnt="w-bim"></span></div>
-        <div class="row"><input type="checkbox" id="w-wlb"><span class="sw line" style="border-top-color:#00838f"></span><label for="w-wlb">Badner Bahn</label><span class="cnt" data-cnt="w-wlb"></span></div>
-        <div class="row"><input type="checkbox" id="w-bus"><span class="sw line" style="border-top-color:#3d5a80"></span><label for="w-bus">Busse (ab Zoom 12)</label><span class="cnt" data-cnt="w-bus"></span></div>
-        <div class="swl" data-dep="w-bus"><span><i style="background:#3d5a80"></i>Stadtbus</span><span><i style="background:#a0522d"></i>Regionalbus</span></div>
-        <div class="row"><input type="checkbox" id="w-nbus"><span class="sw dash" style="border-top-color:#222"></span><label for="w-nbus">Nacht- und Rufbusse (ab Zoom 12)</label><span class="cnt" data-cnt="w-nbus"></span></div>
-        <div class="row"><input type="checkbox" id="w-halt"><span class="sw pt" style="background:#0b3d91"></span><label for="w-halt">Haltestellen mit Linien (ab Zoom 13)</label><span class="cnt" data-cnt="w-halt"></span></div>
-        <div class="swl" data-dep="w-halt"><span><i style="background:#0b3d91"></i>U-Bahn</span><span><i style="background:#0a64ad"></i>Zug</span><span><i style="background:#d1202f"></i>Straßenbahn</span><span><i style="background:#3d5a80"></i>Bus</span><span><i style="background:#a0522d"></i>Regionalbus</span></div>
-      </div>
-    </details>
-
-    <details class="card grp">
-      <summary>E-Laden, Carsharing, Leihrad, Taxi <span class="gcount"></span></summary>
-      <div class="gbody legend">
-        <div class="row"><input type="checkbox" id="w-elade"><span class="sw pt" style="background:#16a34a"></span><label for="w-elade">E-Ladestationen</label><span class="cnt" data-cnt="w-elade"></span></div>
-        <div class="row"><input type="checkbox" id="w-car"><span class="sw pt" style="background:#7c3aed"></span><label for="w-car">Carsharing-Stellplätze</label><span class="cnt" data-cnt="w-car"></span></div>
-        <div class="row"><input type="checkbox" id="w-rad"><span class="sw pt" style="background:#e11d48"></span><label for="w-rad">Leihrad-Stationen WienMobil Rad</label><span class="cnt" data-cnt="w-rad"></span></div>
-        <div class="row"><input type="checkbox" id="w-taxi"><span class="sw pt" style="background:#facc15"></span><label for="w-taxi">Taxistandplätze</label><span class="cnt" data-cnt="w-taxi"></span></div>
-      </div>
-    </details>
-
-    <details class="card grp">
-      <summary>Rad <span class="gcount"></span></summary>
-      <div class="gbody legend">
-        <div class="row"><input type="checkbox" id="w-radweg"><span class="sw line" style="border-top-color:#15803d"></span><label for="w-radweg">Radwege nach Art (ab Zoom 14)</label><span class="cnt" data-cnt="w-radweg"></span></div>
-        <div class="swl" data-dep="w-radweg"><span><i style="background:#15803d"></i>getrennt vom Autoverkehr</span><span><i style="background:#4ade80"></i>markiert</span><span><i style="background:#2563eb"></i>Radroute</span><span><i style="background:#a16207"></i>Gelände</span></div>
-        <div class="row"><input type="checkbox" id="w-hrn"><span class="sw line" style="border-top-color:#f97316"></span><label for="w-hrn">Hauptradverkehrsnetz (ab Zoom 12)</label><span class="cnt" data-cnt="w-hrn"></span></div>
-        <div class="swl" data-dep="w-hrn"><span><i style="background:#c2410c"></i>Basisroute</span><span><i style="background:#f97316"></i>Grundnetz</span><span><i style="background:#fdba74"></i>erweitertes Grundnetz</span></div>
-        <div class="row"><input type="checkbox" id="w-radplan"><span class="sw dash" style="border-top-color:#ea580c"></span><label for="w-radplan">Hauptradverkehrsnetz, Planung</label><span class="cnt" data-cnt="w-radplan"></span></div>
-      </div>
-    </details>
-
-    <details class="card grp">
-      <summary>Parken und ruhige Straßen <span class="gcount"></span></summary>
-      <div class="gbody legend">
-        <div class="row"><input type="checkbox" id="w-kpz"><span class="sw" style="background:rgba(59,130,246,.3);border-color:#1d4ed8"></span><label for="w-kpz">Kurzparkzonen mit Zeiten</label><span class="cnt" data-cnt="w-kpz"></span></div>
-        <div class="row"><input type="checkbox" id="w-garage"><span class="sw pt" style="background:#1d4ed8"></span><label for="w-garage">Garagen, große Punkte = Park &amp; Ride</label><span class="cnt" data-cnt="w-garage"></span></div>
-        <div class="row"><input type="checkbox" id="w-t30"><span class="sw" style="background:rgba(234,179,8,.45)"></span><label for="w-t30">Tempo-30-Zonen</label><span class="cnt" data-cnt="w-t30"></span></div>
-        <div class="row"><input type="checkbox" id="w-begeg"><span class="sw" style="background:rgba(20,184,166,.55)"></span><label for="w-begeg">Begegnungszonen</label><span class="cnt" data-cnt="w-begeg"></span></div>
-        <div class="row"><input type="checkbox" id="w-wohnstr"><span class="sw" style="background:rgba(244,114,182,.6)"></span><label for="w-wohnstr">Wohnstraßen</label><span class="cnt" data-cnt="w-wohnstr"></span></div>
-        <div class="row"><input type="checkbox" id="w-fuzo"><span class="sw" style="background:rgba(168,85,247,.6)"></span><label for="w-fuzo">Fußgängerzonen</label><span class="cnt" data-cnt="w-fuzo"></span></div>
-      </div>
-    </details>
-
-    <details class="card grp">
-      <summary>Was gebaut und geplant wird <span class="gcount"></span></summary>
-      <div class="gbody legend">
-        <div class="row"><input type="checkbox" id="w-baust"><span class="sw pt" style="background:#dc2626"></span><label for="w-baust">Baustellen mit Beginn und Ende</label><span class="cnt" data-cnt="w-baust"></span></div>
-        <div class="swl" data-dep="w-baust"><span><i style="background:#dc2626"></i>läuft</span><span><i style="background:#f59e0b"></i>beginnt bald</span><span>Datum ab Zoom 14</span></div>
-        <div class="row"><input type="checkbox" id="w-ubplan"><span class="sw dash" style="border-top-color:#00a3a6"></span><label for="w-ubplan">U-Bahn-Ausbau U2/U5 mit Stationen</label><span class="cnt" data-cnt="w-ubplan"></span></div>
-        <div class="row"><input type="checkbox" id="w-bimplan"><span class="sw dash" style="border-top-color:#d1202f"></span><label for="w-bimplan">Neue Straßenbahnstrecken</label><span class="cnt" data-cnt="w-bimplan"></span></div>
-        <div class="row"><input type="checkbox" id="w-strplan"><span class="sw dash" style="border-top-color:#b45309"></span><label for="w-strplan">Straßenplanung: Autobahn, Schnellstraße, Hauptstraße</label><span class="cnt" data-cnt="w-strplan"></span></div>
-        <div class="row"><input type="checkbox" id="w-transf"><span class="sw" style="background:rgba(244,63,94,.45)"></span><label for="w-transf">Umbruchflächen und Großbaustellen</label><span class="cnt" data-cnt="w-transf"></span></div>
-        <div id="zp" hidden>
-          <p class="sub-h">Zeitplan im Kartenausschnitt <span id="zp-n"></span></p>
-          <div id="zp-list" class="zp"></div>
-        </div>
-      </div>
-    </details>
-
-    <details class="card grp">
-      <summary>Widmung und Bauverfahren <span class="gcount"></span></summary>
-      <div class="gbody legend">
-        <div class="row"><input type="checkbox" id="w-fwp"><label for="w-fwp">Flächenwidmungsplan (amtlich, farbig)</label><span class="dot" data-dot="w-fwp"></span></div>
-        <div class="ctl" data-dep="w-fwp" style="margin:0 0 4px 24px"><label>Deckkraft <input type="range" id="w-fwp-op" min="0" max="100" value="60"></label></div>
-        <div class="swl" data-dep="w-fwp"><span><i style="background:#ffa64c"></i>Wohngebiet</span><span><i style="background:#c08065"></i>Gemischtes Baugebiet</span><span><i style="background:#981a1b"></i>Geschäftsviertel</span><span><i style="background:#ffbfab"></i>Gartensiedlung</span><span><i style="background:#d980fe"></i>Betriebsbaugebiet</span><span><i style="background:#9a00ff"></i>Industriegebiet</span><span><i style="background:#cd9933"></i>Sondergebiet</span><span><i style="background:#fefacb"></i>Ländliches Gebiet</span><span><i style="background:#4dcca1"></i>Wald- und Wiesengürtel, Parkschutz</span><span><i style="background:#adff2e"></i>Erholung: Park, Kleingarten, Sport</span><span><i style="background:#a3ff74"></i>Friedhof</span><span><i style="background:#b3b3b3"></i>Verkehrsband</span></div>
-        <div class="row"><input type="checkbox" id="w-fwpcode"><label for="w-fwpcode">Widmungs-Kürzel wie W1, SWW, EKL (ab Zoom 15)</label><span class="dot" data-dot="w-fwpcode"></span></div>
-        <div class="row"><input type="checkbox" id="w-verf"><span class="sw" style="background:rgba(37,99,235,.35);border-color:#1e40af"></span><label for="w-verf">Widmungsverfahren mit öffentlicher Auflage</label><span class="cnt" data-cnt="w-verf"></span></div>
-        <div class="row"><input type="checkbox" id="w-bausp"><span class="sw" style="background:rgba(220,38,38,.3);border-color:#991b1b"></span><label for="w-bausp">Bausperren</label><span class="cnt" data-cnt="w-bausp"></span></div>
-        <div class="row"><input type="checkbox" id="w-erp"><span class="sw" style="background:rgba(14,165,233,.3);border-color:#0369a1"></span><label for="w-erp">Klimaschutzgebiete (Energieraumplan)</label><span class="cnt" data-cnt="w-erp"></span></div>
-      </div>
-    </details>
-
-    <details class="card grp">
-      <summary>Strom, Energie, Industrie <span class="gcount"></span></summary>
-      <div class="gbody legend">
-        <div class="row"><input type="checkbox" id="w-energie"><span class="sw pt" style="background:#0ea5e9"></span><label for="w-energie">Kraftwerke und Energieanlagen, auch Windräder</label><span class="cnt" data-cnt="w-energie"></span></div>
-        <div class="swl" data-dep="w-energie"><span><i style="background:#0ea5e9"></i>Wind</span><span><i style="background:#f59e0b"></i>Sonne</span><span><i style="background:#1d4ed8"></i>Wasser</span><span><i style="background:#6b7280"></i>Gas</span><span><i style="background:#7c2d12"></i>Abfall</span><span><i style="background:#65a30d"></i>Biomasse, Deponiegas</span><span><i style="background:#db2777"></i>Abwärme, Wärmepumpe</span></div>
-        <div class="row"><input type="checkbox" id="w-pv"><span class="sw pt" style="background:#fbbf24"></span><label for="w-pv">Geförderte PV-Anlagen ab 100 kWp</label><span class="cnt" data-cnt="w-pv"></span></div>
-        <div class="row"><input type="checkbox" id="w-indw"><span class="sw" style="background:#9a00ff"></span><label for="w-indw">Industrie- und Betriebsbaugebiete laut Widmung</label><span class="cnt" data-cnt="w-indw"></span></div>
-        <div class="row"><input type="checkbox" id="w-indr"><span class="sw" style="background:#b91c1c"></span><label for="w-indr">Tatsächlich genutzt: Industrie, Energie, Deponie, Lager, Militär</label><span class="cnt" data-cnt="w-indr"></span></div>
-        <div class="swl" data-dep="w-indr"><span><i style="background:#b91c1c"></i>Industrie, Gewerbe</span><span><i style="background:#f59e0b"></i>Energieversorgung</span><span><i style="background:#78350f"></i>Kläranlage, Deponie</span><span><i style="background:#475569"></i>Logistik, Lager</span><span><i style="background:#4d7c0f"></i>Militär</span></div>
-      </div>
-    </details>
     </section>
 
     <section class="pane" id="tab-point" role="tabpanel" aria-labelledby="tb-point" hidden>
@@ -583,24 +622,22 @@
     </section>
 
   </aside>
-
-  <main id="map">
-    <button type="button" id="show-btn" hidden title="Seitenleiste einblenden"><span aria-hidden="true">›</span> Filter einblenden <span class="n" id="show-n"></span></button>
-    <div id="zoomhint">Für Grundstücke näher heranzoomen</div>
-    <div id="fatal"><div><strong>Die Kartenbibliothek konnte nicht geladen werden.</strong><br>Die Seite braucht eine Internetverbindung und muss direkt im Browser geöffnet sein, nicht in einer Vorschau.</div></div>
-  </main>
 </div>
+<nav id="mbar" aria-label="Bereiche">
+  <button type="button" id="mb-lyr" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 18 7l-8 4-8-4Z M2 11l8 4 8-4"/></svg><span>Schichten <span class="tb-n" id="mb-lyr-n"></span></span></button>
+  <button type="button" data-open="cand"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h12v12H4Z M7 10l2 2 4-4"/></svg><span>Kandidaten</span></button>
+  <button type="button" data-open="lists"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10v14l-5-3-5 3Z"/></svg><span>Listen <span class="tb-n" id="mb-lists-n"></span></span></button>
+  <button type="button" data-open="help"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 7.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V12 M10 15v.5"/></svg><span>Hilfe</span></button>
+</nav>
 <div id="copybox" hidden><div class="cb"><p>Automatisches Kopieren hat nicht geklappt. Der Text ist markiert, bitte von Hand kopieren:</p><textarea id="copy-ta" rows="7" readonly></textarea><div class="links"><button type="button" id="copy-close">Schließen</button></div></div></div>
-<button id="toggle" type="button">Menü</button>
 
 <script>
-(function () {
+document.addEventListener('DOMContentLoaded', function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   // Als Datei geöffnet (Download, Dateimanager am Handy): Hinweis auf die aktuelle Seite
   if (!/^https?:$/.test(location.protocol)) $('offline').hidden = false;
   Array.prototype.forEach.call(document.querySelectorAll('details.grp'), function (d) {
-    if (d.id === 'help') return;
     var s = d.querySelector('summary'), key = 'brach-open:' + (d.id || (s && s.firstChild ? s.firstChild.textContent.trim() : ''));
     try { var v = localStorage.getItem(key); if (v) d.open = v === 'auf'; } catch (e) {}
     d.addEventListener('toggle', function () { try { localStorage.setItem(key, d.open ? 'auf' : 'zu'); } catch (e) {} });
@@ -1036,38 +1073,46 @@
       layers: layers
     }
   });
-  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
   if (window.isSecureContext && navigator.geolocation) {
-    map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'top-right');
+    map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'bottom-right');
   }
-  map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+  map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
 
-  // ---------- Mobil: Panel als ausziehbares Blatt ----------
+  // ---------- Oberfläche: rechts Punkt, Kandidaten, Listen (am Handy ein Blatt von unten) ----------
   var isMobile = function () { return window.matchMedia('(max-width: 760px)').matches; };
-  function setPanel(open) {
-    $('panel').classList.toggle('open', open);
-    document.body.classList.toggle('sheet-open', open);
-    $('toggle').textContent = open ? 'Karte zeigen' : 'Menü';
+  // Bis 1100 px Breite überlappen Filterfenster und rechtes Fenster: dann ist nur eines offen
+  var isNarrow = function () { return window.matchMedia('(max-width: 1100px)').matches; };
+  var TABS = ['point', 'cand', 'lists', 'help'], curTab = null, tabScroll = {};
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.tabs [role=tab]'));
+  function syncUi() {
+    var dock = !$('panel').hidden, lyr = document.body.classList.contains('m-lyr') || !$('fp').hidden;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.setAttribute('aria-pressed', dock && b.dataset.open === curTab ? 'true' : 'false'); });
+    $('mb-lyr').setAttribute('aria-pressed', lyr ? 'true' : 'false');
   }
-
-  // ---------- Seitenleiste: Reiter, Ausblenden, Übersicht der Ebenen ----------
-  var TABS = ['layers', 'point', 'cand', 'lists', 'help'], curTab = null, lastTab = 'layers', tabScroll = {};
+  function setDock(open) {
+    if (!open && curTab && !$('panel').hidden) tabScroll[curTab] = $('panel').scrollTop;
+    $('panel').hidden = !open;
+    if (open && isNarrow()) closeFp();
+    if (open) document.body.classList.remove('m-lyr');
+    syncUi();
+  }
+  // Am Handy schließt setPanel(false) jedes Blatt, damit die Karte frei ist
+  function setPanel(open) {
+    if (open) { setDock(true); return; }
+    setDock(false); closeFp(); document.body.classList.remove('m-lyr'); syncUi();
+  }
   function showTab(t, top) {
-    if (TABS.indexOf(t) < 0) t = 'layers';
-    if (curTab) tabScroll[curTab] = $('panel').scrollTop;
-    if (t !== 'help') lastTab = t;
+    if (TABS.indexOf(t) < 0) t = 'point';
+    if (curTab && !$('panel').hidden) tabScroll[curTab] = $('panel').scrollTop;
     curTab = t;
     TABS.forEach(function (k) { $('tab-' + k).hidden = k !== t; });
-    Array.prototype.forEach.call(document.querySelectorAll('.tabs [role=tab]'), function (b) {
-      var on = b.dataset.tab === t;
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-      b.tabIndex = on || (t === 'help' && b.dataset.tab === lastTab) ? 0 : -1;
-    });
-    $('help-btn').setAttribute('aria-pressed', t === 'help' ? 'true' : 'false');
+    tabBtns.forEach(function (b) { var on = b.dataset.tab === t; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+    setDock(true);
     $('panel').scrollTop = top ? 0 : (tabScroll[t] || 0);
-    try { localStorage.setItem('brach-tab', t); } catch (e) {}
+    try { localStorage.setItem('brach-tab', t); localStorage.setItem('brach-help', 'zu'); } catch (e) {}
   }
-  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.tabs [role=tab]'));
+  function revealPanel(t) { showTab(t, true); }
   tabBtns.forEach(function (b, i) {
     b.addEventListener('click', function () { showTab(b.dataset.tab); });
     b.addEventListener('keydown', function (ev) {
@@ -1075,65 +1120,108 @@
       ev.preventDefault(); var n = tabBtns[(i + d + tabBtns.length) % tabBtns.length]; showTab(n.dataset.tab); n.focus();
     });
   });
-  function toggleHelp() { showTab(curTab === 'help' ? lastTab : 'help', true); }
-  $('help-btn').addEventListener('click', toggleHelp);
-  $('help-close').addEventListener('click', toggleHelp);
-  (function () {
-    var t = null;
-    try { t = localStorage.getItem('brach-tab') || (localStorage.getItem('brach-help') === 'zu' ? 'layers' : 'help'); } catch (e) {}
-    showTab(t || 'help', true);
-  })();
-  // Am Bildschirm lässt sich die Seitenleiste ganz ausblenden; am Handy bleibt sie das Blatt von unten
-  function setHidden(h, save) {
-    document.body.classList.toggle('panel-hidden', h);
-    $('show-btn').hidden = !h;
-    if (save !== false) { try { localStorage.setItem('brach-panel', h ? 'zu' : 'auf'); } catch (e) {} }
-    map.resize();
+  $('dock-close').addEventListener('click', function () { setDock(false); });
+  $('help-close').addEventListener('click', function () { setDock(false); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) {
+    b.addEventListener('click', function () {
+      if (!$('panel').hidden && curTab === b.dataset.open) setDock(false); else showTab(b.dataset.open, true);
+    });
+  });
+
+  // ---------- Schichten: links die Liste, daneben das Filterfenster der gewählten Schicht ----------
+  // Eine Schicht ist eine Gruppe von Schaltern. Antippen schaltet sie ein (zuletzt benutzte Filter oder ihre Grundauswahl)
+  // und öffnet ihre Filter; „Schicht anzeigen“ schaltet alle ihre Filter aus und merkt sich, welche an waren.
+  var LYR = Array.prototype.slice.call(document.querySelectorAll('#fp-body details.lyr')), fpCur = null, lyrMem = {};
+  try { var lm = JSON.parse(localStorage.getItem('brach-lyr') || '{}'); if (lm && typeof lm === 'object' && !Array.isArray(lm)) lyrMem = lm; } catch (e) {}
+  function isBase(d) { return d.id === 'base-card'; }
+  function boxesOf(d) { return Array.prototype.slice.call(d.querySelectorAll('input[type=checkbox]')); }
+  function checkedIds(d) { return boxesOf(d).filter(function (c) { return c.checked; }).map(function (c) { return c.id; }); }
+  function lyrOn(d) { return checkedIds(d).length > 0; }
+  function layerBoxes() { return Array.prototype.concat.apply([], LYR.filter(function (d) { return !isBase(d); }).map(boxesOf)); }
+  function memSave(d) {
+    var ids = checkedIds(d); if (!ids.length) return;
+    lyrMem[d.id] = ids; try { localStorage.setItem('brach-lyr', JSON.stringify(lyrMem)); } catch (e) {}
   }
-  $('hide-btn').addEventListener('click', function () { setHidden(true); $('show-btn').focus(); });
-  $('show-btn').addEventListener('click', function () { setHidden(false); $('hide-btn').focus(); });
-  try { if (localStorage.getItem('brach-panel') === 'zu') setHidden(true, false); } catch (e) {}
-  function revealPanel(t) {
-    if (isMobile()) setPanel(true);
-    else if (document.body.classList.contains('panel-hidden')) setHidden(false);
-    showTab(t, true);
-  }
-  // Schalter der Ebenen (ohne Grundkarte): Chips oben, Zähler, Regler und Legenden nur bei eingeschalteter Ebene
-  function layerBoxes() { return Array.prototype.filter.call($('tab-layers').querySelectorAll('input[type=checkbox]'), function (c) { return !c.closest('#base-card'); }); }
-  function labelOf(c) { var l = document.querySelector('label[for="' + c.id + '"]'); return l ? l.textContent.replace(/\s*\([^)]*\)\s*$/, '').trim() : c.id; }
-  function swOf(c) {
-    var sw = c.parentNode.querySelector('.sw'); if (!sw) return '';
-    var cs = getComputedStyle(sw);
-    return sw.classList.contains('line') || sw.classList.contains('dash') ? cs.borderTopColor : cs.backgroundColor;
-  }
-  var presetBusy = false;
+  // presetBusy: Schnellansicht schaltet gerade; lyrBusy: eine ganze Schicht schaltet gerade (dann nichts merken)
+  var presetBusy = false, lyrBusy = false;
   function flipBox(c, on) { if (c.checked === on) return; c.checked = on; c.dispatchEvent(new Event('change', { bubbles: true })); }
+  function setLayer(d, on) {
+    var bs = boxesOf(d);
+    lyrBusy = true;
+    if (on) {
+      var ids = Array.isArray(lyrMem[d.id]) ? lyrMem[d.id] : (d.dataset.def || '').split(' ');
+      var hit = bs.filter(function (c) { return ids.indexOf(c.id) >= 0; });
+      (hit.length ? hit : bs.slice(0, 1)).forEach(function (c) { flipBox(c, true); });
+    } else {
+      memSave(d);
+      bs.forEach(function (c) { flipBox(c, false); });
+    }
+    lyrBusy = false;
+  }
+  function openFp(d) {
+    fpCur = d;
+    LYR.forEach(function (x) { var me = x === d; x.hidden = !me; if (x.open !== me) x.open = me; });
+    $('fp-title').textContent = d.querySelector('summary').textContent.trim();
+    $('fp-sw').style.background = d.dataset.c;
+    $('fp-master').hidden = isBase(d);
+    $('fp').hidden = false; $('fp').scrollTop = 0;
+    document.body.classList.remove('m-lyr');
+    if (isMobile() || isNarrow()) setDock(false);
+    sideNow();
+  }
+  function closeFp() {
+    if ($('fp').hidden) return;
+    $('fp').hidden = true;
+    if (fpCur) fpCur.open = false;
+    sideNow();
+  }
+  var lyrBtns = LYR.map(function (d, i) {
+    if (d.hasAttribute('data-wien') && i && !LYR[i - 1].hasAttribute('data-wien')) {
+      var sep = document.createElement('div'); sep.className = 'lyr-sep'; sep.textContent = 'Nur Wien'; $('lyr-list').appendChild(sep);
+    }
+    var b = document.createElement('button'), sq = document.createElement('i'), nm = document.createElement('span'), bd = document.createElement('span');
+    b.type = 'button'; b.className = 'lb'; b.setAttribute('aria-controls', 'fp'); b.setAttribute('aria-expanded', 'false');
+    if (!isBase(d)) b.setAttribute('aria-pressed', 'false');
+    b.style.setProperty('--c', d.dataset.c);
+    sq.className = 'sq'; nm.className = 'nm'; nm.textContent = d.dataset.name; bd.className = 'bd';
+    b.appendChild(sq); b.appendChild(nm); b.appendChild(bd);
+    b.addEventListener('click', function () {
+      if (!isBase(d) && !lyrOn(d)) { setLayer(d, true); openFp(d); return; }
+      if (fpCur === d && !$('fp').hidden) closeFp(); else openFp(d);
+    });
+    $('lyr-list').appendChild(b);
+    return b;
+  });
+  var BASE_TXT = { ortho: 'Luftbild', grau: 'Karte grau', none: 'keine' };
   function sideNow() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-dep]'), function (el) {
       el.hidden = !el.dataset.dep.split(' ').some(function (id) { return $(id) && $(id).checked; });
     });
-    var box = $('chips'), on = layerBoxes().filter(function (c) { return c.checked; });
-    Array.prototype.slice.call(box.querySelectorAll('.chip')).forEach(function (x) { box.removeChild(x); });
-    $('chips-none').hidden = on.length > 0;
-    on.forEach(function (c) {
-      var b = document.createElement('button'), i = document.createElement('i'), x = document.createElement('b'), name = labelOf(c), col = swOf(c);
-      b.type = 'button'; b.className = 'chip'; b.title = name + ' ausschalten'; b.setAttribute('aria-label', name + ' ausschalten');
-      if (col) i.style.background = col;
-      x.setAttribute('aria-hidden', 'true'); x.textContent = '×';
-      b.appendChild(i); b.appendChild(document.createTextNode(name)); b.appendChild(x);
-      b.addEventListener('click', function () { flipBox(c, false); });
-      box.appendChild(b);
+    var total = 0, fpOpen = !$('fp').hidden;
+    LYR.forEach(function (d, i) {
+      var b = lyrBtns[i], bs = boxesOf(d), n = bs.filter(function (c) { return c.checked; }).length, t;
+      if (isBase(d)) t = BASE_TXT[document.querySelector('input[name=base]:checked').value] || '';
+      else { b.setAttribute('aria-pressed', n ? 'true' : 'false'); if (n) total++; t = n ? n + '/' + bs.length : ''; }
+      b.setAttribute('aria-expanded', fpOpen && fpCur === d ? 'true' : 'false');
+      if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
     });
-    $('act-n').textContent = on.length ? '· ' + on.length : '';
-    $('tb-layers-n').textContent = on.length ? String(on.length) : '';
-    $('show-n').textContent = on.length + ' an'; $('show-n').hidden = !on.length;
+    if (fpCur) $('fp-on').checked = lyrOn(fpCur);
+    $('lyr-n').textContent = total ? String(total) : '';
+    $('mb-lyr-n').textContent = total ? String(total) : '';
+    syncUi();
   }
   function sideSoon() { soon('side', sideNow); }
-  $('panel').addEventListener('change', function () {
+  $('fp-on').addEventListener('change', function () { if (fpCur) setLayer(fpCur, this.checked); sideNow(); });
+  $('fp-close').addEventListener('click', closeFp);
+  $('fp-back').addEventListener('click', function () { closeFp(); document.body.classList.add('m-lyr'); syncUi(); });
+  $('fp').addEventListener('change', function (ev) {
+    if (ev.target.id === 'fp-on') return;
     sideSoon();
     if (!presetBusy) Array.prototype.forEach.call(document.querySelectorAll('.presets button.on'), function (b) { b.classList.remove('on'); });
+    var d = ev.target.closest && ev.target.closest('details.lyr');
+    if (d && !isBase(d) && ev.target.type === 'checkbox' && !lyrBusy && !presetBusy) memSave(d);
   });
-  $('act-off').addEventListener('click', function () { layerBoxes().forEach(function (c) { flipBox(c, false); }); });
+  $('act-off').addEventListener('click', function () { LYR.forEach(function (d) { if (!isBase(d) && lyrOn(d)) setLayer(d, false); }); });
   var PRESETS = {
     brache: ['l-gst', 'l-gnr', 'n-57', 'n-48', 'l-invekos', 'l-wayback'],
     lage: ['l-gst', 'l-hq', 'w-lstr', 'w-ubahn', 'w-sbahn', 'w-halt'],
@@ -1145,30 +1233,50 @@
       presetBusy = true;
       layerBoxes().forEach(function (c) { flipBox(c, ids.indexOf(c.id) >= 0); });
       presetBusy = false;
-      ids.forEach(function (id) { var d = $(id) && $(id).closest('details.grp'); if (d) d.open = true; });
       Array.prototype.forEach.call(document.querySelectorAll('.presets button'), function (x) { x.classList.toggle('on', x === b); });
     });
   });
-  // Ebene finden: blendet nicht passende Schalter aus und klappt Treffer auf; leer stellt den alten Zustand her
-  var openBefore = null;
+  // Schicht finden: zeigt nur Schichten, deren Name oder Filter das Wort enthalten; Enter öffnet die erste
   $('lsearch').addEventListener('input', function () {
-    var q = this.value.trim().toLowerCase(), pane = $('tab-layers'), groups = pane.querySelectorAll('details.grp'), any = false;
-    if (q && !openBefore) openBefore = Array.prototype.map.call(groups, function (d) { return d.open; });
-    pane.classList.toggle('filtering', !!q);
-    Array.prototype.forEach.call(groups, function (d) {
-      var hitT = !!q && d.querySelector('summary').textContent.toLowerCase().indexOf(q) >= 0, n = 0;
-      Array.prototype.forEach.call(d.querySelectorAll('.row'), function (r) {
-        var hit = !q || hitT || r.textContent.toLowerCase().indexOf(q) >= 0;
-        r.classList.toggle('nohit', !hit); if (hit) n++;
-      });
-      d.hidden = !!q && !n;
-      if (q && n) { d.open = true; any = true; }
+    var q = this.value.trim().toLowerCase(), any = false;
+    // Nur am Wortanfang: „bus“ findet „Busse“, nicht „verbuscht“
+    var re = q ? new RegExp('(^|[^a-z0-9äöüß])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) : null;
+    LYR.forEach(function (d, i) {
+      var hit = !q || re.test((d.dataset.name + ' ' + d.textContent).toLowerCase());
+      lyrBtns[i].hidden = !hit; if (hit) any = true;
     });
-    if (!q && openBefore) { Array.prototype.forEach.call(groups, function (d, i) { d.open = openBefore[i]; }); openBefore = null; }
+    Array.prototype.forEach.call(document.querySelectorAll('.lyr-sep'), function (x) { x.hidden = !!q; });
     $('lsearch-none').hidden = !q || any;
   });
-  // Erklärtexte in den Gruppen stehen hinter „Erklärung“
-  Array.prototype.forEach.call($('tab-layers').querySelectorAll('details.grp .gbody'), function (gb) {
+  $('lsearch').addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    var b = lyrBtns.filter(function (x) { return !x.hidden; })[0]; if (b) b.click();
+  });
+  // Liste zuklappen: übrig bleibt die Zeile „Schichten“ mit der Zahl der eingeschalteten
+  function setMin(m, save) {
+    document.body.classList.toggle('lyr-min', m);
+    $('lyr-min').setAttribute('aria-expanded', m ? 'false' : 'true');
+    $('lyr-min').title = m ? 'Schichten aufklappen' : 'Schichten zuklappen';
+    $('lyr-min').lastChild.textContent = $('lyr-min').title;
+    if (save !== false) { try { localStorage.setItem('brach-panel', m ? 'zu' : 'auf'); } catch (e) {} }
+  }
+  $('lyr-min').addEventListener('click', function () { var m = !document.body.classList.contains('lyr-min'); setMin(m); if (m) closeFp(); });
+  try { if (localStorage.getItem('brach-panel') === 'zu') setMin(true, false); } catch (e) {}
+  // Handy: „Schichten“ unten öffnet die Liste als Blatt
+  $('mb-lyr').addEventListener('click', function () {
+    var open = document.body.classList.contains('m-lyr') || !$('fp').hidden;
+    closeFp(); setDock(false);
+    document.body.classList.toggle('m-lyr', !open); syncUi();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape' || !$('copybox').hidden) return;
+    if (!$('fp').hidden) closeFp();
+    else if (!$('panel').hidden) setDock(false);
+    else if (document.body.classList.contains('m-lyr')) { document.body.classList.remove('m-lyr'); syncUi(); }
+  });
+  // Erklärtexte in den Filtern stehen hinter „Erklärung“
+  Array.prototype.forEach.call($('fp-body').querySelectorAll('details.lyr .gbody'), function (gb) {
     var hs = Array.prototype.filter.call(gb.querySelectorAll('p.hint'), function (p) { return !p.id && !p.hasAttribute('data-dep'); });
     if (!hs.length) return;
     hs.forEach(function (p) { p.classList.add('ex'); });
@@ -1177,7 +1285,14 @@
     b.addEventListener('click', function () { var on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on ? 'true' : 'false'); gb.classList.toggle('ex-on', on); });
     gb.appendChild(b);
   });
-  function listsN() { try { var n = (merk ? merk.length : 0) + (ins ? ins.length : 0); $('tb-lists-n').textContent = n ? String(n) : ''; } catch (e) {} }
+  function listsN() {
+    try {
+      var n = (merk ? merk.length : 0) + (ins ? ins.length : 0), t = n ? String(n) : '';
+      ['tb-lists-n', 'tool-lists-n', 'mb-lists-n'].forEach(function (id) { $(id).textContent = t; });
+    } catch (e) {}
+  }
+  // Beim ersten Besuch steht rechts die Anleitung
+  try { if (!localStorage.getItem('brach-tab') && localStorage.getItem('brach-help') !== 'zu') showTab('help', true); } catch (e) {}
 
   // ---------- Status-Punkte ----------
   var stat = {}; // sourceId -> {ok, err}
@@ -1324,7 +1439,7 @@
   $('l-wayback').addEventListener('change', wbApply);
   // Schneller Wechsel zwischen altem und aktuellem Luftbild: Veränderungen springen so ins Auge
   $('wb-flip').addEventListener('click', function () {
-    if (!$('l-wayback').checked) { $('l-wayback').checked = true; wbApply(); this.textContent = 'Zeigt: alt · umschalten'; return; }
+    if (!$('l-wayback').checked) { flipBox($('l-wayback'), true); this.textContent = 'Zeigt: alt · umschalten'; return; }
     if (!map.getLayer('wayback')) return;
     var hidden = map.getLayoutProperty('wayback', 'visibility') === 'none';
     vis('wayback', hidden);
@@ -1476,7 +1591,7 @@
     s.state = 'load'; wPaint();
     wFetch(s).then(function (fc) { wSet(key, fc); }).catch(function () { s.state = 'err'; wPaint(); });
   }
-  var cntEl = {}, grpEls = null;
+  var cntEl = {};
   function wPaintNow() {
     var z = map.getZoom();
     Object.keys(WT).forEach(function (id) {
@@ -1496,11 +1611,6 @@
       if (el.textContent !== txt) el.textContent = txt;
       if (el.className !== cls) el.className = cls;
     });
-    if (!grpEls) grpEls = Array.prototype.map.call(document.querySelectorAll('details.grp'), function (d) { return { d: d, g: d.querySelector('.gcount') }; }).filter(function (x) { return x.g; });
-    grpEls.forEach(function (x) {
-      var n = x.d.querySelectorAll('input[type=checkbox]:checked').length, t = n ? n + ' an' : '';
-      if (x.g.textContent !== t) x.g.textContent = t;
-    });
   }
   Object.keys(WT).forEach(function (id) {
     $(id).addEventListener('change', function () {
@@ -1517,7 +1627,7 @@
   map.on('moveend', function () { Object.keys(WS).forEach(function (k) { if (WS[k].view && wNeeded(k)) wEnsure(k); }); wPaint(); zpSoon(); });
   map.on('load', wPaint);
   map.on('idle', wPaint);
-  $('panel').addEventListener('change', function () { wPaint(); zpSoon(true); });
+  $('fp').addEventListener('change', function () { wPaint(); zpSoon(true); });
   $('zp').closest('details').addEventListener('toggle', function () { zpSoon(true); });
 
   // Angetippte Wien-Objekte für die Tabelle beim Punkt
@@ -2017,9 +2127,6 @@
       td.appendChild(a);
     });
   }
-  function addHead(tbl, text) {
-    var tr = document.createElement('tr'), th = document.createElement('th'); th.colSpan = 2; th.textContent = text; tr.className = 'kvh'; tr.appendChild(th); tbl.appendChild(tr);
-  }
   function addLink(box, text, href, ghost) {
     var a = document.createElement('a'); a.className = 'btn' + (ghost ? ' ghost' : ''); a.textContent = text;
     a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; box.appendChild(a);
@@ -2098,6 +2205,8 @@
       th: name ? shared(gemTh, gkz, sig, function (s) { return townhall(name, lng, lat, s); }) : Promise.resolve(null)
     };
   }
+  // Wiener Bezirk aus der Postleitzahl der Adresse (1210 = 21. Bezirk); die Gemeindekennziffer gilt für ganz Wien
+  function wienBez() { var m = /\b1(\d\d)0\b/.exec((cur && cur.adresse) || ''); return m && +m[1] >= 1 && +m[1] <= 23 ? +m[1] + '. Bezirk' : ''; }
   function telHref(p) { return 'tel:' + String(p).replace(/[^\d+]/g, ''); }
   function webHref(u) { return safeUrl(u); }
 
@@ -2248,7 +2357,7 @@
         if (bz && bz.wien) late('Stadt Wien', gi.wd, function (w) {
           if (!w) return 'nicht in Wikidata';
           return { t: [w.name, w.mayor ? 'Bezirksvorstehung: ' + w.mayor + (w.since ? ' (seit ' + w.since + ')' : '') + ', laut Wikidata' : ''].filter(Boolean).join(' · '),
-            a: [w.web && webHref(w.web) ? ['Webseite des Bezirks', webHref(w.web)] : null, ['Magistratisches Bezirksamt', 'https://www.google.com/search?q=' + encodeURIComponent('Magistratisches Bezirksamt ' + w.name + ' Wien')]] };
+            a: [w.web && webHref(w.web) ? ['Webseite des Bezirks', webHref(w.web)] : null, ['Magistratisches Bezirksamt', 'https://www.google.com/search?q=' + encodeURIComponent('Magistratisches Bezirksamt ' + wienBez() + ' Wien')]] };
         }, box);
         else late('Bürgermeister/in', Promise.all([gi.wd, Promise.resolve(gi.th).catch(function () { return null; })]), function (r) {
           var w = r[0], th = r[1];
@@ -2797,9 +2906,7 @@
       }).catch(function (e) { if (!isAbort(e) || !ac || !ac.signal.aborted) box.textContent = 'Suche nicht erreichbar.'; });
   });
 
-  // ---------- Mobil: Panel ein/aus ----------
-  $('toggle').addEventListener('click', function () { setPanel(!$('panel').classList.contains('open')); });
-})();
+});
 </script>
 </body>
 </html>
