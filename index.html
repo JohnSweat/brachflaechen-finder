@@ -149,9 +149,12 @@
   #lsearch { margin: 0 0 6px; font-size: 14px; padding: 6px 9px; }
   #lsearch-none { margin: 0 8px 6px; }
   #lyr-list { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 1px; overscroll-behavior: contain; }
-  button.lb { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 3px 8px; border: 2px solid transparent; border-radius: 9px; background: none; color: var(--ink); text-align: left; font-size: 14.5px; line-height: 1.2; }
-  button.lb:hover { background: #f1f4f2; }
-  button.lb[aria-expanded=true] { border-color: var(--ink); background: #f1f4f2; }
+  .lr { display: flex; align-items: stretch; border: 2px solid transparent; border-radius: 9px; }
+  .lr:hover, .lr.open { background: #f1f4f2; }
+  .lr.open { border-color: var(--ink); }
+  button.lb { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; min-height: 34px; padding: 3px 4px 3px 6px; border: 0; border-radius: 7px; background: none; color: var(--ink); text-align: left; font-size: 14.5px; line-height: 1.2; }
+  button.lo { flex: none; width: 30px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 18px; line-height: 1; }
+  button.lo:hover, .lr.open button.lo { color: var(--ink); background: #e2e7e3; }
   button.lb .sq { width: 14px; height: 14px; border-radius: 4px; border: 2px solid var(--c); flex: none; }
   button.lb[aria-pressed=true] .sq, button.lb:not([aria-pressed]) .sq { background: var(--c); }
   button.lb[aria-pressed=true] .nm { font-weight: 700; }
@@ -218,6 +221,7 @@
     #fp input[type=checkbox]:checked::before { transform: translateX(16px); }
     #fp .row, .legend .row, .card > .row { min-height: 40px; }
     button.lb { min-height: 44px; font-size: 16px; }
+    button.lo { width: 44px; font-size: 22px; }
     input[type=range] { height: 30px; }
     .links .btn { font-size: 15px; padding: 9px 13px; }
     details.grp > summary { min-height: 46px; }
@@ -485,7 +489,7 @@
         <p class="sub-h" style="margin-top:0"><b>So gehst du vor</b></p>
         <ol class="how">
           <li><b>Suchen:</b> Ort oder Adresse eingeben. Eine Adresse oder Straße wird markiert wie ein Klick; die Daten stehen dann rechts unter „Punkt“.</li>
-          <li><b>Hinzoomen:</b> Ab Zoom 14 lassen sich Grundstücke anklicken. Grenzen und Nummern sind beim Start aus. Links unter „Schichten“ tippst du an, was du sehen willst, etwa „Grundstücke“: Die Schicht wird eingeblendet, daneben stehen ihre Filter zum Ein- und Ausschalten. „Brachen finden“ unten in der Liste schaltet die passenden Schichten auf einmal ein, ‹ klappt die Liste zu.</li>
+          <li><b>Hinzoomen:</b> Ab Zoom 14 lassen sich Grundstücke anklicken. Grenzen und Nummern sind beim Start aus. Links unter „Schichten“ tippst du an, was du sehen willst, etwa „Grundstücke“: Die Schicht wird eingeblendet, daneben stehen ihre Filter zum Ein- und Ausschalten. Nochmal antippen blendet sie wieder aus, › rechts daneben öffnet ihre Filter. „Brachen finden“ unten in der Liste schaltet die passenden Schichten auf einmal ein, ‹ klappt die Liste zu.</li>
           <li><b>Verwilderung erkennen:</b> Bei „Luftbilder früher“ ein altes Bild einschalten und mit „Alt ↔ Neu“ vergleichen. Wo früher Beete waren und heute Gebüsch ist, kümmert sich niemand mehr.</li>
           <li><b>Bewirtschaftung prüfen:</b> Außerhalb des Orts „Landwirtschaft“ dazuschalten. Ist eine Wiese nicht mehr für Förderungen gemeldet, nutzt sie vermutlich niemand.</li>
           <li><b>Lage prüfen:</b> Beim angeklickten Punkt stehen Adresse, Grundstück und Hochwasser, in Wien auch die Widmung. Boden und Klima, Gemeinde und Ämter sowie Öffis und Wald klappst du bei Bedarf auf; was offen bleibt, lädt beim nächsten Punkt von selbst. Street View zeigt Zaun, Zufahrt und Briefkasten.</li>
@@ -1130,7 +1134,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // ---------- Schichten: links die Liste, daneben das Filterfenster der gewählten Schicht ----------
   // Eine Schicht ist eine Gruppe von Schaltern. Antippen schaltet sie ein (zuletzt benutzte Filter oder ihre Grundauswahl)
-  // und öffnet ihre Filter; „Schicht anzeigen“ schaltet alle ihre Filter aus und merkt sich, welche an waren.
+  // und öffnet ihre Filter; nochmal Antippen schaltet sie aus. › daneben öffnet und schließt nur die Filter.
+  // Ausschalten (Liste oder „Schicht anzeigen“) merkt sich, welche Filter an waren.
   var LYR = Array.prototype.slice.call(document.querySelectorAll('#fp-body details.lyr')), fpCur = null, lyrMem = {};
   try { var lm = JSON.parse(localStorage.getItem('brach-lyr') || '{}'); if (lm && typeof lm === 'object' && !Array.isArray(lm)) lyrMem = lm; } catch (e) {}
   function isBase(d) { return d.id === 'base-card'; }
@@ -1179,17 +1184,34 @@ document.addEventListener('DOMContentLoaded', function () {
     if (d.hasAttribute('data-wien') && i && !LYR[i - 1].hasAttribute('data-wien')) {
       var sep = document.createElement('div'); sep.className = 'lyr-sep'; sep.textContent = 'Nur Wien'; $('lyr-list').appendChild(sep);
     }
-    var b = document.createElement('button'), sq = document.createElement('i'), nm = document.createElement('span'), bd = document.createElement('span');
-    b.type = 'button'; b.className = 'lb'; b.setAttribute('aria-controls', 'fp'); b.setAttribute('aria-expanded', 'false');
-    if (!isBase(d)) b.setAttribute('aria-pressed', 'false');
+    // Zeile = Hauptknopf (Schicht ein/aus) + › (nur Filter öffnen/schließen); die Grundkarte hat nur den Hauptknopf, der ihre Auswahl öffnet
+    var r = document.createElement('div'), b = document.createElement('button'), sq = document.createElement('i'), nm = document.createElement('span'), bd = document.createElement('span');
+    r.className = 'lr';
+    b.type = 'button'; b.className = 'lb';
     b.style.setProperty('--c', d.dataset.c);
     sq.className = 'sq'; nm.className = 'nm'; nm.textContent = d.dataset.name; bd.className = 'bd';
     b.appendChild(sq); b.appendChild(nm); b.appendChild(bd);
-    b.addEventListener('click', function () {
-      if (!isBase(d) && !lyrOn(d)) { setLayer(d, true); openFp(d); return; }
-      if (fpCur === d && !$('fp').hidden) closeFp(); else openFp(d);
-    });
-    $('lyr-list').appendChild(b);
+    r.appendChild(b);
+    var toggleFp = function () { if (fpCur === d && !$('fp').hidden) closeFp(); else openFp(d); };
+    if (isBase(d)) {
+      b.setAttribute('aria-controls', 'fp'); b.setAttribute('aria-expanded', 'false');
+      b.addEventListener('click', toggleFp);
+    } else {
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () {
+        if (!lyrOn(d)) { setLayer(d, true); openFp(d); return; }
+        setLayer(d, false); sideNow();
+      });
+      var o = document.createElement('button');
+      o.type = 'button'; o.className = 'lo'; o.setAttribute('aria-controls', 'fp'); o.setAttribute('aria-expanded', 'false');
+      o.title = 'Filter für „' + d.dataset.name + '“';
+      o.innerHTML = '<span aria-hidden="true">›</span><span class="vh"></span>';
+      o.lastChild.textContent = o.title;
+      o.addEventListener('click', toggleFp);
+      r.appendChild(o);
+    }
+    $('lyr-list').appendChild(r);
+    b.row = r; b.opt = r.querySelector('.lo') || b;
     return b;
   });
   var BASE_TXT = { ortho: 'Luftbild', grau: 'Karte grau', none: 'keine' };
@@ -1202,7 +1224,8 @@ document.addEventListener('DOMContentLoaded', function () {
       var b = lyrBtns[i], bs = boxesOf(d), n = bs.filter(function (c) { return c.checked; }).length, t;
       if (isBase(d)) t = BASE_TXT[document.querySelector('input[name=base]:checked').value] || '';
       else { b.setAttribute('aria-pressed', n ? 'true' : 'false'); if (n) total++; t = n ? n + '/' + bs.length : ''; }
-      b.setAttribute('aria-expanded', fpOpen && fpCur === d ? 'true' : 'false');
+      var open = fpOpen && fpCur === d;
+      b.opt.setAttribute('aria-expanded', open ? 'true' : 'false'); b.row.classList.toggle('open', open);
       if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
     });
     if (fpCur) $('fp-on').checked = lyrOn(fpCur);
@@ -1243,7 +1266,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var re = q ? new RegExp('(^|[^a-z0-9äöüß])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) : null;
     LYR.forEach(function (d, i) {
       var hit = !q || re.test((d.dataset.name + ' ' + d.textContent).toLowerCase());
-      lyrBtns[i].hidden = !hit; if (hit) any = true;
+      lyrBtns[i].row.hidden = !hit; if (hit) any = true;
     });
     Array.prototype.forEach.call(document.querySelectorAll('.lyr-sep'), function (x) { x.hidden = !!q; });
     $('lsearch-none').hidden = !q || any;
@@ -1251,7 +1274,9 @@ document.addEventListener('DOMContentLoaded', function () {
   $('lsearch').addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter') return;
     ev.preventDefault();
-    var b = lyrBtns.filter(function (x) { return !x.hidden; })[0]; if (b) b.click();
+    // Enter: erste Treffer-Schicht einschalten bzw. ihre Filter zeigen, nie ausschalten
+    var i = lyrBtns.findIndex(function (x) { return !x.row.hidden; }); if (i < 0) return;
+    var d = LYR[i]; if (!isBase(d) && !lyrOn(d)) setLayer(d, true); openFp(d);
   });
   // Liste zuklappen: übrig bleibt die Zeile „Schichten“ mit der Zahl der eingeschalteten
   function setMin(m, save) {
