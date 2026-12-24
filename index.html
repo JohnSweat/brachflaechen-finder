@@ -484,7 +484,7 @@
     <input type="file" id="bk-file" accept="application/json,.json" hidden>
     <section class="pane" id="tab-help" role="tabpanel" aria-labelledby="tb-help" hidden>
       <div class="card" id="help">
-        <h1>Brachflächen-Finder <span class="ver">Stand 7.12.2026</span></h1>
+        <h1>Brachflächen-Finder <span class="ver">Stand 24.12.2026</span></h1>
         <p class="sub" style="margin-top:0">Verwilderte Grundstücke in Österreich am Bildschirm aufspüren: Luftbild, Kataster, Agrarförderung und Street View in einer Karte; in Wien auch Öffis, Widmung, Planungen und Energieanlagen.</p>
         <p class="sub-h" style="margin-top:0"><b>So gehst du vor</b></p>
         <ol class="how">
@@ -762,8 +762,14 @@ document.addEventListener('DOMContentLoaded', function () {
   );
 
   // ---------- Agraratlas (eine PMTiles-Datei mit Vektordaten des Ministeriums) ----------
-  var HAS_AG = false;
-  try { if (window.pmtiles) { maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile); HAS_AG = true; } } catch (e) {}
+  var AG_URL = 'https://agraratlas.inspire.gv.at/map/tiles/agraratlas.pmtiles';
+  var HAS_AG = false, AG_PM = null;
+  try {
+    if (window.pmtiles) {
+      var agProt = new pmtiles.Protocol(); AG_PM = new pmtiles.PMTiles(AG_URL); agProt.add(AG_PM);
+      maplibregl.addProtocol('pmtiles', agProt.tile); HAS_AG = true;
+    }
+  } catch (e) {}
   var agLayers = HAS_AG ? [
     { id: 'ag-feucht', type: 'fill', source: 'agrar', 'source-layer': 'bdfl_l34_feucht_torfgebiete', layout: { visibility: 'none' }, paint: { 'fill-color': '#74d8f9', 'fill-opacity': 0.5 } },
     { id: 'ag-natura', type: 'fill', source: 'agrar', 'source-layer': 'natura2000', layout: { visibility: 'none' }, paint: { 'fill-color': ['match', ['get', 'gebietsart'], 'FFH', '#ffe600', '#b43200'], 'fill-opacity': 0.3 } },
@@ -1032,7 +1038,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ins: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     boden: { type: 'vector', tiles: [BODEN_TILES], minzoom: 6, maxzoom: 15, bounds: [9.53, 46.37, 17.17, 49.03], attribution: 'Bodenkarte eBOD © <a href="https://bodenkarte.at">BFW</a>' }
   };
-  if (HAS_AG) SOURCES.agrar = { type: 'vector', url: 'pmtiles://https://agraratlas.inspire.gv.at/map/tiles/agraratlas.pmtiles', attribution: 'Agraratlas © BMLUK, AMA' };
+  if (HAS_AG) SOURCES.agrar = { type: 'vector', url: 'pmtiles://' + AG_URL, attribution: 'Agraratlas © BMLUK, AMA' };
   Object.keys(WS).forEach(function (k) {
     SOURCES['w-' + k] = { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: k === 'rad' ? 'WienMobil Rad: nextbike (CC0)' : 'Daten: <a href="https://data.wien.gv.at">Stadt Wien</a>' };
   });
@@ -1734,6 +1740,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     if (items.length > shown) { var more = document.createElement('p'); more.className = 'hint'; more.textContent = 'Und ' + (items.length - shown) + ' weitere: näher hineinzoomen.'; list.appendChild(more); }
   }
+  // Hervorhebung setzen; selNow merkt sich die aktuelle, damit ein spätes Ergebnis keine neuere überschreibt
+  var selNow = null;
+  function setSel(fc) { selNow = fc; map.getSource('sel').setData(fc); }
   // Eintrag antippen: Details klappen auf, die Karte fährt hin, das Objekt wird hervorgehoben; das Menü bleibt stehen
   function zpOpen(it, box, det) {
     var opening = det.hidden;
@@ -1750,7 +1759,7 @@ document.addEventListener('DOMContentLoaded', function () {
       addLink(links, 'Zeitplan im Netz suchen', 'https://www.google.com/search?q=' + encodeURIComponent(q.q), true);
       det.appendChild(links);
     }
-    map.getSource('sel').setData({ type: 'FeatureCollection', features: it.feats.map(function (f) { return { type: 'Feature', geometry: f.geometry, properties: {} }; }) });
+    setSel({ type: 'FeatureCollection', features: it.feats.map(function (f) { return { type: 'Feature', geometry: f.geometry, properties: {} }; }) });
     var ll = gPoint(it.feats[0].geometry), bb = it.bb, mob = isMobile();
     marker.setLngLat(ll).addTo(map);
     if (bb[2] - bb[0] > 0.0008 || bb[3] - bb[1] > 0.0008) {
@@ -2013,6 +2022,123 @@ document.addEventListener('DOMContentLoaded', function () {
       VT_LIB.catch(function () { VT_LIB = null; });
     }
     return VT_LIB;
+  }
+  // ---------- Ganze Flächen statt Kachelstücke ----------
+  // Vektorkacheln enthalten jede Fläche nur bis knapp über den Kachelrand hinaus. Wer über den Rand reicht, liegt also in
+  // mehreren Stücken vor, die sich überlappen. Hier werden alle Stücke gesammelt und jedes genau am Kachelrand beschnitten:
+  // Flächen lassen sich dann addieren, und die Schnittkanten fallen aus dem Umriss heraus.
+  function tileBox(x, y, z) {
+    var n = Math.pow(2, z), lat = function (v) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * v / n))) / RAD; };
+    return [x / n * 360 - 180, lat(y + 1), (x + 1) / n * 360 - 180, lat(y)];
+  }
+  // Ring auf ein Rechteck beschneiden (Sutherland-Hodgman)
+  function cutRing(ring, bb) {
+    var out = ring.slice(0, -1);
+    [[0, bb[0], 1], [0, bb[2], -1], [1, bb[1], 1], [1, bb[3], -1]].forEach(function (e) {
+      var k = e[0], v = e[1], inside = function (p) { return (p[k] - v) * e[2] >= 0; }, src = out; out = [];
+      src.forEach(function (p, i) {
+        var q = src[(i + src.length - 1) % src.length], a = inside(q), b = inside(p);
+        if (a !== b) { var t = (v - q[k]) / (p[k] - q[k]), c = [q[0] + t * (p[0] - q[0]), q[1] + t * (p[1] - q[1])]; c[k] = v; out.push(c); }
+        if (b) out.push(p);
+      });
+    });
+    if (out.length < 3) return null;
+    out.push(out[0]); return out;
+  }
+  // Teile der Ringlinie, die im Rechteck liegen
+  function cutLines(ring, bb) {
+    var out = [], cur = null;
+    for (var i = 1; i < ring.length; i++) {
+      var a = ring[i - 1], b = ring[i], dx = b[0] - a[0], dy = b[1] - a[1], t0 = 0, t1 = 1, ok = true;
+      [[-dx, a[0] - bb[0]], [dx, bb[2] - a[0]], [-dy, a[1] - bb[1]], [dy, bb[3] - a[1]]].forEach(function (e) {
+        if (!e[0]) { if (e[1] < 0) ok = false; return; }
+        var t = e[1] / e[0]; if (e[0] < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+      });
+      if (!ok || t0 >= t1) { cur = null; continue; }
+      if (!cur || t0 > 0) { cur = [[a[0] + t0 * dx, a[1] + t0 * dy]]; out.push(cur); }
+      cur.push([a[0] + t1 * dx, a[1] + t1 * dy]);
+      if (t1 < 1) cur = null;
+    }
+    return out;
+  }
+  // o.tiles: Startkacheln [[x, y]] · o.key(f): Kennung der Fläche oder null · o.max: höchste Kachelzahl
+  // o.view (optional): nur Flächen, die dieses Rechteck berühren, werden über die Startkacheln hinaus verfolgt
+  // o.onMiss (optional): wird gerufen, wenn einzelne Startkacheln fehlen; fehlen alle, schlägt der Abruf fehl
+  // Ergebnis je Kennung: { props, area, c, lines, open }; open = es fehlen noch Stücke
+  function wholeFlaechen(o) {
+    var got = {}, asked = {}, bad = {}, n = 0;
+    var round = function (tiles, first) {
+      return Promise.all(tiles.map(function (t) {
+        asked[t[0] + '/' + t[1]] = 1; n++;
+        return o.load(o.z, t[0], t[1], o.sig).then(function (vt) { return { t: t, vt: vt }; }, function (e) { if (isAbort(e)) throw e; return { t: t, bad: true }; });
+      })).then(function (res) {
+        var next = {};
+        res.forEach(function (r) { if (r.bad) bad[r.t[0] + '/' + r.t[1]] = 1; });
+        var fehlt = res.filter(function (r) { return r.bad; }).length;
+        if (first && fehlt) { if (fehlt === res.length) throw new Error('keine Kachel abrufbar'); if (o.onMiss) o.onMiss(); }
+        res.forEach(function (r) {
+          var L = r.vt && r.vt.layers[o.layer], x = r.t[0], y = r.t[1], box = tileBox(x, y, o.z); if (!L) return;
+          for (var i = 0; i < L.length; i++) {
+            var f = L.feature(i), k = o.key(f); if (k == null || (!first && !got[k])) continue;
+            var g = got[k] || (got[k] = { props: f.properties, parts: [], lines: [], wait: {}, bb: [180, 90, -180, -90] });
+            var geo = f.toGeoJSON(x, y, o.z).geometry, b = gBox(geo), e = f.bbox(), X = L.extent;
+            g.bb = [Math.min(g.bb[0], b[0]), Math.min(g.bb[1], b[1]), Math.max(g.bb[2], b[2]), Math.max(g.bb[3], b[3])];
+            polys(geo).forEach(function (p) {
+              var cut = cutRing(p[0], box); if (cut) g.parts.push([cut].concat(p.slice(1).map(function (h) { return cutRing(h, box); }).filter(Boolean)));
+              p.forEach(function (h) { g.lines = g.lines.concat(cutLines(h, box)); });
+            });
+            if (e[0] < 0) g.wait[(x - 1) + '/' + y] = [x - 1, y];
+            if (e[1] < 0) g.wait[x + '/' + (y - 1)] = [x, y - 1];
+            if (e[2] > X) g.wait[(x + 1) + '/' + y] = [x + 1, y];
+            if (e[3] > X) g.wait[x + '/' + (y + 1)] = [x, y + 1];
+          }
+        });
+        Object.keys(got).forEach(function (k) {
+          var g = got[k], v = o.view, near = !v || !(g.bb[0] > v[2] || g.bb[2] < v[0] || g.bb[1] > v[3] || g.bb[3] < v[1]);
+          Object.keys(g.wait).forEach(function (t) {
+            if (bad[t]) g.open = true;
+            if (asked[t]) { delete g.wait[t]; return; }
+            if (near) next[t] = g.wait[t];
+          });
+        });
+        var list = Object.keys(next).map(function (t) { return next[t]; }).slice(0, Math.max(0, o.max - n));
+        return list.length ? round(list, false) : got;
+      });
+    };
+    return round(o.tiles, true).then(function () {
+      Object.keys(got).forEach(function (k) {
+        var g = got[k], all = areaCentroid({ type: 'MultiPolygon', coordinates: g.parts });
+        if (Object.keys(g.wait).length) g.open = true;
+        g.area = all ? all.area : 0; g.c = all && all.c;
+        // Bei verwinkelten Flächen liegt der Schwerpunkt daneben: dann den des größten Stücks nehmen
+        if (all && !inPoly(all.c, { type: 'MultiPolygon', coordinates: g.parts })) {
+          var best = null; g.parts.forEach(function (p) { var a = areaCentroid({ type: 'Polygon', coordinates: p }); if (a && (!best || a.area > best.area)) best = a; });
+          if (best) g.c = best.c;
+        }
+      });
+      return got;
+    });
+  }
+  var katTiles = new Lru(80);
+  function katTile(z, x, y, sig) {
+    return shared(katTiles, z + '/' + x + '/' + y, sig, function (s) {
+      return Promise.all([vtLib(), retry(function () { return fetchT(KAT_TILES.replace('{z}', z).replace('{x}', x).replace('{y}', y), 15000, s); }, s)]).then(function (r) {
+        if (r[1].status === 204 || r[1].status === 404) return null;
+        if (!r[1].ok) throw new Error('Kataster ' + r[1].status);
+        return r[1].arrayBuffer().then(function (buf) { return new r[0].VT(new r[0].Pbf(new Uint8Array(buf))); });
+      });
+    });
+  }
+  function agTile(z, x, y, sig) {
+    return Promise.all([vtLib(), AG_PM.getZxy(z, x, y, sig || undefined)]).then(function (r) { return r[1] ? new r[0].VT(new r[0].Pbf(new Uint8Array(r[1].data))) : null; });
+  }
+  // Ganzes Grundstück zur Kennung aus dem Kartenklick; sehr große Grundstücke in gröberen Kacheln
+  function gstWhole(id, lng, lat, sig) {
+    var at = function (z, max) {
+      return wholeFlaechen({ z: z, load: katTile, layer: 'gst', key: function (f) { return f.id === id ? id : null; }, tiles: [[lon2x(lng, z), lat2y(lat, z)]], max: max, sig: sig })
+        .then(function (r) { return r[id] || null; });
+    };
+    return at(16, 40).then(function (g) { return g && !g.open ? g : at(14, 40).then(function (h) { return h && (!g || !h.open || h.area > g.area) ? h : g; }); });
   }
   function bodenAt(lng, lat, sig) {
     var z = 15, x = lon2x(lng, z), y = lat2y(lat, z), pt = [lng, lat];
@@ -2280,9 +2406,17 @@ document.addEventListener('DOMContentLoaded', function () {
       var g = one('gst-hit'), kg = one('kg-hit'), pg = one('pg-hit'), n = one('nfl-hit');
       if (g) {
         var gp = g.properties || {};
-        sel.features.push({ type: 'Feature', geometry: g.geometry, properties: {} });
+        // Sofort das Stück aus der angeklickten Kachel zeigen, gleich danach das ganze Grundstück
+        var gSel = { type: 'Feature', geometry: g.geometry, properties: {} }; sel.features.push(gSel);
+        var gNote = function () { if (token !== curToken) return; addRow(tbl, 'Umriss', 'unvollständig, nicht alle Teile des Grundstücks waren abrufbar'); tbl.insertBefore(tbl.lastChild, gRow.nextSibling); };
+        gstWhole(g.id, cur.lng, cur.lat, sig).then(function (w) {
+          if (!w || !w.lines.length) { gNote(); return; }
+          gSel.geometry = { type: 'MultiLineString', coordinates: w.lines };
+          if (selNow === sel) setSel(sel);
+          if (w.open) gNote();
+        }).catch(function (err) { if (!isAbort(err)) gNote(); });
         cur.gnr = String(gp.gnr || ''); cur.ez = String(gp.ez || ''); cur.kgnr = String(gp.kgez || gp.kg || ''); cur.kg = kg && kg.properties.kg ? String(kg.properties.kg) : '';
-        addRow(tbl, 'Grundstücksnummer', String(gp.gnr || '?'));
+        addRow(tbl, 'Grundstücksnummer', String(gp.gnr || '?')); var gRow = tbl.lastChild;
         addRow(tbl, 'Einlagezahl (EZ)', String(gp.ez || '?'));
         addRow(tbl, 'Katastralgemeinde', (kg && kg.properties.kg ? kg.properties.kg + ' ' : '') + '(' + String(gp.kg || '?') + ')');
         if (gp.kgez && gp.kgez !== gp.kg) addRow(tbl, 'Grundbuch geführt in KG', String(gp.kgez));
@@ -2434,7 +2568,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     // Gesuchte Straße zusätzlich als Linie hervorheben
     if (opt.geo && /LineString/.test(opt.geo.type)) sel.features.push({ type: 'Feature', geometry: opt.geo, properties: {} });
-    map.getSource('sel').setData(sel);
+    setSel(sel);
     var box = $('pt-links'); box.textContent = '';
     addLink(box, 'Street View', 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + lat + ',' + lng);
     addLink(box, 'Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng, true);
@@ -2788,37 +2922,36 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   // ---------- Kandidaten im Ausschnitt ----------
-  function candCollect(ns, minA, b) {
-    var seen = {}, out = [];
-    map.querySourceFeatures('kataster', { sourceLayer: 'nfl', filter: ['==', ['to-number', ['get', 'ns'], -1], ns] }).forEach(function (f) {
-      var ac = areaCentroid(f.geometry); if (!ac || ac.area < minA) return;
-      if (!b.contains(ac.c)) return;
-      var key = ac.c[0].toFixed(5) + ',' + ac.c[1].toFixed(5) + ',' + Math.round(ac.area);
-      if (seen[key]) return; seen[key] = 1;
-      out.push({ ns: ns, area: ac.area, c: ac.c, geometry: f.geometry });
+  // Alle passenden Flächen im Ausschnitt b als ganze Flächen, auch wenn sie über Kachelränder reichen
+  function candCollect(load, zMax, layer, key, b, onMiss) {
+    var z = Math.min(zMax, Math.floor(map.getZoom())), v = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], tiles = [];
+    for (var x = lon2x(v[0], z); x <= lon2x(v[2], z); x++) for (var y = lat2y(v[3], z); y <= lat2y(v[1], z); y++) tiles.push([x, y]);
+    return wholeFlaechen({ z: z, load: load, layer: layer, key: key, tiles: tiles, max: tiles.length + 40, view: v, onMiss: onMiss }).then(function (got) {
+      return Object.keys(got).map(function (k) { return got[k]; }).filter(function (g) { return g.c && b.contains(g.c); });
     });
-    return out;
   }
   $('cand-run').addEventListener('click', function () {
     var status = $('cand-status'), list = $('cand-list'); list.textContent = '';
     if (map.getZoom() < 14) { status.textContent = 'Bitte näher heranzoomen (ab Zoom 14).'; return; }
     status.textContent = 'Suche läuft…';
     var b = map.getBounds(), minA = num('f-area') || 0, maxRail = num('f-rail'), maxBus = num('f-bus'), maxWald = num('f-wald');
-    var bush = candCollect(57, minA, b), fields = candCollect(48, Math.max(minA, 500), b);
-    // Gemeldete Brachen aus dem Agraratlas; Teilstücke desselben Schlags werden über die Kennung zusammengefasst
-    var brachen = [], seenB = {};
-    if (HAS_AG) map.querySourceFeatures('agrar', { sourceLayer: 'invekos_schlaege_polygon' }).forEach(function (f) {
-      var pr = f.properties || {}, name = String(pr.snar_bezeichnung || '');
-      if (name.indexOf('BRACHE') < 0 || seenB[pr.localID]) return;
-      var ac = areaCentroid(f.geometry); if (!ac || !b.contains(ac.c)) return;
-      var area = isFinite(Number(pr.sl_flaeche_brutto_ha)) ? Number(pr.sl_flaeche_brutto_ha) * 10000 : ac.area;
-      if (area < minA) return;
-      seenB[pr.localID] = 1;
-      brachen.push({ ns: 'B', area: area, c: ac.c, geometry: f.geometry, label: name.charAt(0) + name.slice(1).toLowerCase() });
-    });
     var sw = merc(b.getWest(), b.getSouth()), ne = merc(b.getEast(), b.getNorth());
     var W = 1024, H = Math.max(64, Math.min(2048, Math.round(W * (ne[1] - sw[1]) / (ne[0] - sw[0]))));
     var notes = [];
+    var miss = function () { var t = 'Ein Teil der Kartendaten war nicht abrufbar.'; if (notes.indexOf(t) < 0) notes.push(t); };
+    var cand = function (ns, g, area, label) { return { ns: ns, area: area, c: g.c, lines: g.lines, open: g.open, label: label }; };
+    var pKat = candCollect(katTile, 16, 'nfl', function (f) { var ns = Number(f.properties.ns); return ns === 57 || ns === 48 ? f.id : null; }, b, miss).then(function (list) {
+      var pick = function (ns, min) { return list.filter(function (g) { return Number(g.props.ns) === ns && g.area >= min; }).map(function (g) { return cand(ns, g, g.area); }); };
+      return { bush: pick(57, minA), fields: pick(48, Math.max(minA, 500)) };
+    });
+    // Gemeldete Brachen aus dem Agraratlas; die Kennung localID ist je Schlag eindeutig
+    var brName = function (p) { return String(p.snar_bezeichnung || ''); };
+    var pBr = !HAS_AG ? Promise.resolve([]) : candCollect(agTile, 15, 'invekos_schlaege_polygon', function (f) { return brName(f.properties).indexOf('BRACHE') < 0 ? null : f.properties.localID; }, b, miss).then(function (list) {
+      return list.map(function (g) {
+        var ha = Number(g.props.sl_flaeche_brutto_ha), name = brName(g.props);
+        return cand('B', g, isFinite(ha) ? ha * 10000 : g.area, name.charAt(0) + name.slice(1).toLowerCase());
+      }).filter(function (c) { return c.area >= minA; });
+    }).catch(function () { notes.push('Gemeldete Brachen aus dem Agraratlas waren nicht abrufbar.'); return []; });
     var prev = prevIvLayer(), curLbl = String(ivYear($('iv-select').value)), bb3857 = [sw[0], sw[1], ne[0], ne[1]];
     var covered = function (img, c) {
       var m = merc(c.c[0], c.c[1]);
@@ -2832,18 +2965,18 @@ document.addEventListener('DOMContentLoaded', function () {
     var pIv = Promise.all([
       wmsPixels(IV_WMS, $('iv-select').value, bb3857, W, H),
       prev ? wmsPixels(IV_WMS, prev.value, bb3857, W, H).catch(function () { return null; }) : null
-    ]).then(function (imgs) {
-      return fields.filter(function (c) {
+    ]).then(function (imgs) { return pKat.then(function (kat) {
+      return kat.fields.filter(function (c) {
         if (covered(imgs[0], c)) return false;
         c.neu = !!(imgs[1] && covered(imgs[1], c));
         return true;
       });
-    }).catch(function () { notes.push('INVEKOS war nicht abrufbar, daher ohne Äcker und Wiesen.'); return []; });
+    }); }).catch(function () { notes.push('INVEKOS war nicht abrufbar, daher ohne Äcker und Wiesen.'); return []; });
     var railR = Math.min(maxRail || 6000, 15000), busR = Math.min(maxBus || 1500, 3000), waldR = Math.min(maxWald || 1500, 3000);
     var pOsm = osmData([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], railR, busR, waldR)
       .catch(function () { notes.push('Abstände zu Bahn, Bus und Wald waren nicht abrufbar.'); return null; });
-    Promise.all([pIv, pOsm]).then(function (res) {
-      var all = bush.concat(res[0]).concat(brachen), od = res[1];
+    Promise.all([pIv, pOsm, pKat, pBr]).then(function (res) {
+      var all = res[2].bush.concat(res[0]).concat(res[3]), od = res[1];
       all.forEach(function (c) {
         c.rank = c.ns === 48 && c.neu ? 0 : c.ns === 57 ? 1 : c.ns === 48 ? 2 : 3;
         if (!od) { c.rail = c.bus = c.wald = null; return; }
@@ -2859,7 +2992,8 @@ document.addEventListener('DOMContentLoaded', function () {
         return true;
       }).sort(function (x, y) { return x.rank - y.rank || y.area - x.area; });
       var shown = all.slice(0, 40);
-      map.getSource('cand').setData({ type: 'FeatureCollection', features: shown.map(function (c) { return { type: 'Feature', geometry: c.geometry, properties: {} }; }) });
+      if (shown.some(function (c) { return c.open; })) notes.push('Einzelne Flächen sind unvollständig geladen.');
+      map.getSource('cand').setData({ type: 'FeatureCollection', features: shown.map(function (c) { return { type: 'Feature', geometry: { type: 'MultiLineString', coordinates: c.lines }, properties: {} }; }) });
       shown.forEach(function (c) {
         var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cand';
         var tag = document.createElement('span');
@@ -2879,8 +3013,8 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         list.appendChild(btn);
       });
-      status.textContent = (shown.length ? shown.length + ' Kandidaten' + (all.length > shown.length ? ' (von ' + all.length + ', die wichtigsten zuerst)' : '') + ', rosa umrandet.' : 'Keine Kandidaten' + (total ? ' nach deinen Filtern (' + total + ' ohne Filter).' : ' in diesem Ausschnitt.')) + (notes.length ? ' ' + notes.join(' ') : '') + ' An Kachelgrenzen können Flächen geteilt erscheinen.';
-    });
+      status.textContent = (shown.length ? shown.length + ' Kandidaten' + (all.length > shown.length ? ' (von ' + all.length + ', die wichtigsten zuerst)' : '') + ', rosa umrandet.' : 'Keine Kandidaten' + (total ? ' nach deinen Filtern (' + total + ' ohne Filter).' : ' in diesem Ausschnitt.')) + (notes.length ? ' ' + notes.join(' ') : '');
+    }).catch(function () { status.textContent = 'Die Katasterdaten waren nicht abrufbar. Bitte noch einmal versuchen.'; });
   });
 
   // ---------- Ansicht, Zoomhinweis ----------
