@@ -512,7 +512,7 @@
           <div class="exp">
             <h3>Ganz Österreich</h3>
             <p><b>Grundkarte und Grenzen.</b> Luftbild und Karte von basemap.at, dem Kartendienst der Länder, mit Straßennamen, Hausnummern sowie Gemeinde- und Katastralgemeindegrenzen. Die Katastralgemeinde (KG) ist die Einheit, nach der Grundbuch und Kataster geordnet sind.</p>
-            <p><b>Grundstücke.</b> Grenzen, Nummern und Nutzung aus dem Kataster des Vermessungsamts (BEV), tagesaktuell. Die Einstufung als Garten oder verbuscht ist oft Jahre alt; ein Garten, der am Luftbild zugewachsen ist, ist ein guter Hinweis.</p>
+            <p><b>Grundstücke.</b> Grenzen, Nummern und Nutzung aus dem Kataster des Vermessungsamts (BEV), tagesaktuell. Die Einstufung als Garten oder verbuscht ist oft Jahre alt; ein Garten, der am Luftbild zugewachsen ist, ist ein guter Hinweis. Am Handy sind die verbuschten Flächen beim Start aus, das spart Daten; ein Tipp auf „Grundstücke“ schaltet sie ein.</p>
             <p><b>Luftbilder früher.</b> Esri Wayback zeigt frühere Stände der Esri-Luftbilder ab 2014 für ganz Österreich; das Flugdatum in Kartenmitte steht unter dem Regler. Liegt der ganze Ausschnitt in Wien, zeigt die Karte zuerst das Bild der Stadt von 2014, weil es viel schneller lädt; ein anderes Jahr wählst du in der Liste. Für Wien gibt es zusätzlich die Luftbilder der Stadt, jedes Jahr ab 2014 und historische von 1938 bis 1992.</p>
             <p><b>Landwirtschaft.</b> INVEKOS zeigt Felder, die ein Betrieb bei der Agrarmarkt Austria für Förderungen gemeldet hat; Gärten, Wald und Bauland sind nie gemeldet. Der Agraratlas ergänzt Kultur, Bio-Flächen, gemeldete Brachen, Natura-2000-Schutzgebiete, Feuchtgebiete und Hangneigung. Eine gemeldete Brache ist bewusst stillgelegt und hat einen Bewirtschafter.</p>
             <p><b>Boden, Klima, Grundwasser.</b> Die Bodenkarte eBOD des Bundesforschungszentrums für Wald (BFW) zeigt für Äcker und Wiesen Bodenart, Wasserversorgung, Gründigkeit und die Eignung als Acker oder Grünland; „hochwertig“ heißt guter, tiefer Boden mit ausreichend Wasser. Sonne, Frost und Regen beim angeklickten Punkt sind Mittelwerte der letzten zehn Jahre aus Wetter-Reanalysen (Open-Meteo, Raster etwa 10 km), also für die Gegend und nicht für einen Hang oder Schatten. Grundwasser: Messstellen des Hydrographischen Dienstes (eHYD) mit Grundwasserkörper; die Messreihen stehen auf ehyd.gv.at.</p>
@@ -727,6 +727,13 @@ document.addEventListener('DOMContentLoaded', function () {
   } catch (e) {}
 
   // ---------- Karte ----------
+  var isMobile = function () { return window.matchMedia('(max-width: 760px)').matches; };
+  // Der Kataster wiegt in Zoom 14 und 15 am meisten (in Wien bis rund 325 KB je Kachel). Am Handy startet die Seite deshalb ohne
+  // verbuschte Flächen, und der Kataster lädt dort erst, wenn eine Schicht ihn braucht; ab KAT_NAH ist er klein und lädt immer.
+  if (isMobile()) $('n-57').checked = false;
+  var KAT_MIN = 14, KAT_NAH = 16, GRENZEN_ZMAX = 13;
+  function katNoetig() { return !!document.querySelector('#lyr-gst input:checked'); }
+  function katAb() { return katNoetig() ? KAT_MIN : KAT_NAH; }
   var layers = [
     { id: 'grau', type: 'raster', source: 'grau', layout: { visibility: 'none' } },
     { id: 'ortho', type: 'raster', source: 'ortho' },
@@ -741,18 +748,18 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
   layers.push(
-    { id: 'pg-hit', type: 'fill', source: 'kataster', 'source-layer': 'pg', minzoom: 6, paint: { 'fill-opacity': 0 } },
+    { id: 'pg-hit', type: 'fill', source: 'kataster', 'source-layer': 'pg', paint: { 'fill-opacity': 0 } },
     { id: 'kg-hit', type: 'fill', source: 'kataster', 'source-layer': 'kg', paint: { 'fill-opacity': 0 } },
-    { id: 'nfl-hit', type: 'fill', source: 'kataster', 'source-layer': 'nfl', minzoom: 14, paint: { 'fill-opacity': 0 } },
-    { id: 'gst-hit', type: 'fill', source: 'kataster', 'source-layer': 'gst', minzoom: 14, paint: { 'fill-opacity': 0 } },
+    { id: 'nfl-hit', type: 'fill', source: 'kataster', 'source-layer': 'nfl', paint: { 'fill-opacity': 0 } },
+    { id: 'gst-hit', type: 'fill', source: 'kataster', 'source-layer': 'gst', paint: { 'fill-opacity': 0 } },
     { id: 'gst-case', type: 'line', source: 'kataster', 'source-layer': 'gst', minzoom: 14, layout: { visibility: 'none' }, paint: { 'line-color': '#1a1a1a', 'line-width': 2.4, 'line-opacity': 0.55 } },
     { id: 'gst-line', type: 'line', source: 'kataster', 'source-layer': 'gst', minzoom: 14, layout: { visibility: 'none' }, paint: { 'line-color': '#ffd400', 'line-width': 1.1 } },
     { id: 'cand-line', type: 'line', source: 'cand', paint: { 'line-color': '#ff3df2', 'line-width': 2.5 } },
     { id: 'sel-line', type: 'line', source: 'sel', paint: { 'line-color': '#00e5ff', 'line-width': 3 } },
-    { id: 'pg-line', type: 'line', source: 'kataster', 'source-layer': 'pg', minzoom: 6, paint: { 'line-color': '#ffffff', 'line-width': 2.5, 'line-opacity': 0.9 } },
+    { id: 'pg-line', type: 'line', source: 'kataster', 'source-layer': 'pg', paint: { 'line-color': '#ffffff', 'line-width': 2.5, 'line-opacity': 0.9 } },
     { id: 'kg-line', type: 'line', source: 'kataster', 'source-layer': 'kg', layout: { visibility: 'none' }, paint: { 'line-color': '#ff4fd8', 'line-width': 2, 'line-dasharray': [3, 2] } },
     { id: 'overlay', type: 'raster', source: 'overlay' },
-    { id: 'kg-name', type: 'symbol', source: 'kataster', 'source-layer': 'kg', minzoom: 11,
+    { id: 'kg-name', type: 'symbol', source: 'kataster', 'source-layer': 'kg',
       layout: { visibility: 'none', 'text-field': ['concat', 'KG ', ['to-string', ['get', 'kg']]], 'text-font': ['Roboto Bold'], 'text-size': 13, 'text-padding': 60 },
       paint: { 'text-color': '#ffd0f5', 'text-halo-color': '#3a0a31', 'text-halo-width': 1.5 } },
     { id: 'gnr', type: 'symbol', source: 'kataster', 'source-layer': 'gnr', minzoom: 16,
@@ -792,8 +799,16 @@ document.addEventListener('DOMContentLoaded', function () {
     { id: 'ag-bio-hit', type: 'fill', source: 'agrar', 'source-layer': 'invekos_schlaege_bio_polygon', minzoom: 12, paint: { 'fill-opacity': 0 } },
     { id: 'ag-natura-hit', type: 'fill', source: 'agrar', 'source-layer': 'natura2000', minzoom: 12, paint: { 'fill-opacity': 0 } }
   ] : [];
+  // Diese Ebenen gibt es doppelt: „-fern“ zeichnet aus den kleinen Kacheln bis Zoom 13, die genaue Ebene übernimmt ab katAb().
+  // Zahl = Zoomstufe, ab der die Ebene überhaupt erscheint
+  var KAT_FERN = { 'pg-hit': 6, 'kg-hit': 0, 'pg-line': 6, 'kg-line': 0, 'kg-name': 11 }, KAT_GENAU = ['nfl-hit', 'gst-hit'].concat(Object.keys(KAT_FERN));
+  layers = Array.prototype.concat.apply([], layers.map(function (l) {
+    if (KAT_GENAU.indexOf(l.id) < 0) return [l];
+    var genau = Object.assign({}, l, { minzoom: katAb() });
+    return l.id in KAT_FERN ? [Object.assign({}, l, { id: l.id + '-fern', source: 'grenzen', minzoom: KAT_FERN[l.id], maxzoom: katAb() }), genau] : [genau];
+  }));
   var ids = function () { return layers.map(function (l) { return l.id; }); };
-  Array.prototype.splice.apply(layers, [ids().indexOf('pg-hit'), 0].concat(agLayers));
+  Array.prototype.splice.apply(layers, [ids().indexOf('pg-hit-fern'), 0].concat(agLayers));
   layers.splice(ids().indexOf('anchor-imagery') + 1, 0, { id: 'hang', type: 'raster', source: 'hang', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.6 } });
   if (HAS_AG) layers.push({ id: 'ag-schlag-name', type: 'symbol', source: 'agrar', 'source-layer': 'invekos_schlaege_polygon', minzoom: 15,
     layout: { visibility: 'none', 'text-field': ['to-string', ['get', 'snar_bezeichnung']], 'text-font': ['Roboto Bold'], 'text-size': 10, 'text-padding': 12 },
@@ -1048,6 +1063,7 @@ document.addEventListener('DOMContentLoaded', function () {
     overlay: { type: 'raster', tiles: BM('bmapoverlay', 'png'), tileSize: 256, maxzoom: 20 },
     hang: { type: 'raster', tileSize: 512, minzoom: 9, maxzoom: 14, tiles: ['https://inspire.lfrz.gv.at/000504/ows?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image%2Fpng&TRANSPARENT=true&LAYERS=neigungsklassen&STYLES=&WIDTH=512&HEIGHT=512&CRS=EPSG%3A3857&BBOX={bbox-epsg-3857}'] },
     kataster: { type: 'vector', tiles: [KAT_TILES], minzoom: 0, maxzoom: 16, attribution: '© <a href="https://bev.gv.at">BEV</a>' },
+    grenzen: { type: 'vector', tiles: [KAT_TILES], minzoom: 0, maxzoom: GRENZEN_ZMAX, attribution: '© <a href="https://bev.gv.at">BEV</a>' },
     sel: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     cand: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     merk: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
@@ -1080,7 +1096,7 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     };
     put('nfl-' + Object.keys(NUTZ)[0], rasters(false));
-    put('pg-hit', of('fill'));
+    put('pg-hit-fern', of('fill'));
     put('cand-line', of('line').concat(rasters(true)));
     put('merk-pt', of('pt'));
   })();
@@ -1114,7 +1130,6 @@ document.addEventListener('DOMContentLoaded', function () {
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
 
   // ---------- Oberfläche: rechts Punkt, Kandidaten, Listen (am Handy ein Blatt von unten) ----------
-  var isMobile = function () { return window.matchMedia('(max-width: 760px)').matches; };
   // Bis 1100 px Breite überlappen Filterfenster und rechtes Fenster: dann ist nur eines offen
   var isNarrow = function () { return window.matchMedia('(max-width: 1100px)').matches; };
   var TABS = ['point', 'cand', 'lists', 'help'], curTab = null, tabScroll = {};
@@ -1362,7 +1377,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (key === 'agrar') return HAS_AG;
     if (key === 'boden') return $('l-boden').checked;
     if (key === 'hang') return $('a-hang').checked;
-    if (key === 'kataster') return true;
+    if (key === 'kataster') return katNoetig();
     return false;
   }
   // Höchstens einmal je Bildaufbau zeichnen: Beim Laden kommen pro Sekunde Dutzende Kachel-Meldungen
@@ -1445,8 +1460,19 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   Array.prototype.forEach.call(document.querySelectorAll('input[name=base]'), function (r) { r.addEventListener('change', applyBase); });
   $('l-overlay').addEventListener('change', function () { vis('overlay', this.checked); });
-  $('l-pg').addEventListener('change', function () { vis('pg-line', this.checked); });
-  $('l-kg').addEventListener('change', function () { vis('kg-line', this.checked); vis('kg-name', this.checked); });
+  // Schaltet die genaue Ebene und ihren Zwilling
+  function visFern(id, on) { vis(id, on); vis(id + '-fern', on); }
+  $('l-pg').addEventListener('change', function () { visFern('pg-line', this.checked); });
+  $('l-kg').addEventListener('change', function () { visFern('kg-line', this.checked); visFern('kg-name', this.checked); });
+  function katStufe() {
+    var ab = katAb();
+    KAT_GENAU.forEach(function (id) { if (map.getLayer(id)) map.setLayerZoomRange(id, ab, 24); });
+    Object.keys(KAT_FERN).forEach(function (id) { if (map.getLayer(id + '-fern')) map.setLayerZoomRange(id + '-fern', KAT_FERN[id], ab); });
+    paintDots();
+  }
+  $('lyr-gst').addEventListener('change', katStufe);
+  map.on('load', katStufe);
+  map.once('idle', vtLib); // vorab holen, damit der erste Klick nicht darauf wartet
   $('l-gst').addEventListener('change', function () { vis('gst-line', this.checked); vis('gst-case', this.checked); });
   $('l-gnr').addEventListener('change', function () { vis('gnr', this.checked); });
   var AG_TOGGLES = { 'a-bio': ['ag-bio'], 'a-brache': ['ag-brache'], 'a-schlag': ['ag-schlag-line', 'ag-schlag-name'], 'a-natura': ['ag-natura'], 'a-feucht': ['ag-feucht'], 'a-hang': ['hang'] };
@@ -1529,7 +1555,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // Liegt der ganze Ausschnitt in Wien, das Bild der Stadt nehmen, sonst Esri. Solange der Kataster lädt, ist der Ort unbekannt.
   function wbChoose(settled) {
     if (!wb.auto || !wb.esri || !$('l-wayback').checked) return false;
-    var inWien = BF.nurWien(map.queryRenderedFeatures({ layers: ['kg-hit'] }).map(function (f) { return f.properties.gkz; }));
+    var inWien = BF.nurWien(map.queryRenderedFeatures({ layers: ['kg-hit', 'kg-hit-fern'] }).map(function (f) { return f.properties.gkz; }));
     if (inWien === null && !settled) return false;
     var want = inWien ? WB_WIEN : wb.esri;
     if (want === wb.current) return false;
@@ -1538,7 +1564,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function wbFollow(settled) { if (wbChoose(settled)) wbApply(); }
   map.on('moveend', function () { wbFollow(false); });
-  map.on('sourcedata', function (e) { if (e.sourceId === 'kataster' && $('l-wayback').checked && map.isSourceLoaded('kataster')) wbFollow(false); });
+  map.on('sourcedata', function (e) { if ((e.sourceId === 'kataster' || e.sourceId === 'grenzen') && $('l-wayback').checked && map.isSourceLoaded(e.sourceId)) wbFollow(false); });
   map.on('idle', function () { wbFollow(true); wbAhead(); });
   // Esri braucht rund eine Sekunde je Kachel: Bei ruhiger Karte die Kacheln rund um den Ausschnitt in den Browser-Speicher holen
   var WB_ZMAX = 17, WB_AHEAD_ZMIN = 14, WB_AHEAD_MAX = 60;
@@ -2110,6 +2136,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     return VT_LIB;
   }
+  var KAT_ZMAX = 16; // feinste Kacheln des Katasters
   var katTiles = new Lru(80);
   function katTile(z, x, y, sig) {
     return shared(katTiles, z + '/' + x + '/' + y, sig, function (s) {
@@ -2132,19 +2159,24 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     return at(16, 40).then(function (g) { return g && !g.open ? g : at(14, 40).then(function (h) { return h && (!g || !h.open || h.area > g.area) ? h : g; }); });
   }
-  // Merkmale der Fläche einer Kachel, in der pt liegt; sonst null
-  function vtHit(vt, name, x, y, z, pt) {
+  // Fläche einer Kachel, in der pt liegt; sonst null
+  function vtFeature(vt, name, x, y, z, pt) {
     var L = vt && vt.layers[name]; if (!L) return null;
-    for (var i = 0; i < L.length; i++) { var f = L.feature(i).toGeoJSON(x, y, z); if (inPoly(pt, f.geometry)) return f.properties; }
+    for (var i = 0; i < L.length; i++) { var f = L.feature(i).toGeoJSON(x, y, z); if (inPoly(pt, f.geometry)) return f; }
     return null;
   }
+  function vtHit(vt, name, x, y, z, pt) { var f = vtFeature(vt, name, x, y, z, pt); return f && f.properties; }
   // Zeigt die Karte an einer Stelle nichts, direkt in der Kachel nachsehen: Nur so unterscheidet sich „nichts da“ von „nicht geladen“.
-  // Ergebnis je Ebene in names die Merkmale oder null; fehlt die Kachel wegen einer Störung, schlägt der Abruf fehl
-  function tileAt(load, z, names, lng, lat, sig) {
+  // Ergebnis je Ebene in names die Fläche oder null; fehlt die Kachel wegen einer Störung, schlägt der Abruf fehl
+  function tileFeaturesAt(load, z, names, lng, lat, sig) {
     var x = lon2x(lng, z), y = lat2y(lat, z);
     return retry(function () { return load(z, x, y, sig); }, sig).then(function (vt) {
-      return names.map(function (name) { return vtHit(vt, name, x, y, z, [lng, lat]); });
+      return names.map(function (name) { return vtFeature(vt, name, x, y, z, [lng, lat]); });
     });
+  }
+  // Wie tileFeaturesAt, aber nur die Merkmale
+  function tileAt(load, z, names, lng, lat, sig) {
+    return tileFeaturesAt(load, z, names, lng, lat, sig).then(function (fs) { return fs.map(function (f) { return f && f.properties; }); });
   }
   function bodenAt(lng, lat, sig) {
     var z = 15, x = lon2x(lng, z), y = lat2y(lat, z), pt = [lng, lat];
@@ -2262,7 +2294,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // Die Punktabfrage liest aus geladenen Kacheln: warten, bis die nötigen da sind, höchstens READY_MAX
   var READY_MAX = 5000, goTok = 0;
   function whenReady(cb) {
-    var need = ['kataster', 'ins'].concat(Object.keys(WS).filter(wNeeded).map(function (k) { return 'w-' + k; }));
+    var need = ['kataster', 'grenzen', 'ins'].concat(Object.keys(WS).filter(wNeeded).map(function (k) { return 'w-' + k; }));
     var end = function () { map.off('render', check); clearTimeout(timer); cb(); };
     var check = function () { if (need.every(function (s) { return map.isSourceLoaded(s); })) end(); };
     var timer = setTimeout(end, READY_MAX);
@@ -2418,7 +2450,7 @@ document.addEventListener('DOMContentLoaded', function () {
     tbl.textContent = '';
     var p = { d: cur, pos: [cur.lng, cur.lat], point: e.point, sig: ptAC ? ptAC.signal : null, sel: { type: 'FeatureCollection', features: [] }, tbl: tbl, isCurrent: function () { return token === curToken; } };
     p.late = function (label, promise, fmt, box) { ptLate(p, label, promise, fmt, box || tbl); };
-    p.section = function (key, title, build) { ptSection(tbl, key, title, build); };
+    p.section = function (key, title, build, before) { ptSection(tbl, key, title, build, before); };
     return p;
   }
   // Nachgeladene Angabe: Zeile mit "…", die sich füllt, sobald die Antwort da ist
@@ -2434,13 +2466,14 @@ document.addEventListener('DOMContentLoaded', function () {
     }).catch(function (e) { logErr(label, e); if (p.isCurrent()) b.textContent = 'nicht abrufbar'; });
   }
   // Aufwendige Blöcke laden erst beim Aufklappen; offen gelassene Blöcke öffnen sich beim nächsten Punkt von selbst
-  function ptSection(tbl, key, title, build) {
+  // before: Stelle in der Tabelle; ohne Angabe ans Ende
+  function ptSection(tbl, key, title, build, before) {
     var head = document.createElement('tbody'), body = document.createElement('tbody');
     var tr = document.createElement('tr'), th = document.createElement('th'), btn = document.createElement('button');
     var t = document.createElement('span'), hint = document.createElement('span');
     tr.className = 'kvh'; th.colSpan = 2; btn.type = 'button'; btn.className = 'sec'; t.className = 'sec-t'; hint.className = 'sec-hint';
     t.textContent = title; btn.appendChild(t); btn.appendChild(hint); th.appendChild(btn); tr.appendChild(th); head.appendChild(tr);
-    tbl.appendChild(head); tbl.appendChild(body);
+    tbl.insertBefore(head, before || null); tbl.insertBefore(body, before || null);
     var built = false;
     var set = function (open) {
       if (open && !built) { built = true; build(body); }
@@ -2474,19 +2507,42 @@ document.addEventListener('DOMContentLoaded', function () {
     return o;
   }
   function setGst(d, gp, kgName) { d.gnr = String(gp.gnr || ''); d.ez = String(gp.ez || ''); d.kgnr = String(gp.kgez || gp.kg || ''); d.kg = String(kgName || ''); }
-  function ptKataster(p) {
-    var d = p.d, kg = propsOf(hitAt(p.point, 'kg-hit')), pg = propsOf(hitAt(p.point, 'pg-hit'));
+  // Was die Karte an der Stelle vom Kataster zeigt
+  function katGezeigt(point) {
+    var nah = map.getZoom() >= katAb() ? '' : '-fern';
+    return { gst: hitAt(point, 'gst-hit'), nfl: hitAt(point, 'nfl-hit'), kg: hitAt(point, 'kg-hit' + nah), pg: hitAt(point, 'pg-hit' + nah) };
+  }
+  // Dasselbe direkt aus der feinsten Kachel, wenn die Karte hier kein Grundstück geladen hat
+  function katAusKachel(p) {
+    return tileFeaturesAt(katTile, KAT_ZMAX, ['gst', 'nfl', 'kg', 'pg'], p.d.lng, p.d.lat, p.sig).then(function (f) { return { gst: f[0], nfl: f[1], kg: f[2], pg: f[3] }; });
+  }
+  function ptKataster(p, k, box) {
+    var d = p.d, kg = propsOf(k.kg), pg = propsOf(k.pg), ns = propsOf(k.nfl).ns;
     if (kg.gkz) d.gkz = String(kg.gkz);
     if (pg.pg) d.gemeinde = String(pg.pg);
-    if (map.getZoom() < 14) { addRow(p.tbl, 'Grundstück', 'erst ab Zoom 14 abfragbar'); return; }
-    var g = hitAt(p.point, 'gst-hit'), ns = propsOf(hitAt(p.point, 'nfl-hit')).ns;
-    if (g) ptGrundstueck(p, g, kg); else ptGrundstueckSuchen(p);
-    if (d.gemeinde) addRow(p.tbl, 'Gemeinde', d.gemeinde);
-    if (kg.bl) addRow(p.tbl, 'Bundesland', String(kg.bl));
-    if (ns != null) { d.nutzung = NS_NAME[Number(ns)] || ('Code ' + ns); addRow(p.tbl, 'Nutzung laut Kataster', d.nutzung); }
+    if (map.getZoom() < KAT_MIN) { addRow(box, 'Grundstück', 'erst ab Zoom ' + KAT_MIN + ' abfragbar'); return; }
+    if (k.gst) ptGrundstueck(p, k.gst, kg, box); else addRow(box, 'Grundstück', 'keine Daten an diesem Punkt');
+    if (d.gemeinde) addRow(box, 'Gemeinde', d.gemeinde);
+    if (kg.bl) addRow(box, 'Bundesland', String(kg.bl));
+    if (ns != null) { d.nutzung = NS_NAME[Number(ns)] || ('Code ' + ns); addRow(box, 'Nutzung laut Kataster', d.nutzung); }
   }
-  function ptGrundstueck(p, g, kg) {
-    var gp = propsOf(g), tbl = p.tbl;
+  // Kataster sofort aus der Karte oder nachgeladen aus einer Kachel; done läuft, sobald die Angaben da sind
+  function ptKatasterLaden(p, box, done) {
+    var k = katGezeigt(p.point);
+    if (k.gst || map.getZoom() < KAT_MIN) { ptKataster(p, k, box); done(); return; }
+    addRow(box, 'Grundstück', '…');
+    katAusKachel(p).then(function (v) {
+      // Ist der Punkt gemerkt, zählt die Antwort auch dann noch, wenn schon ein anderer offen ist
+      if (!p.isCurrent() && !p.d.savedKey) return;
+      box.textContent = '';
+      ptKataster(p, v, box);
+      merkNachtrag(p.d);
+      if (!p.isCurrent()) return;
+      setSel(p.sel); done(); refreshLetter();
+    }).catch(function (e) { logErr('Grundstück', e); if (p.isCurrent()) { box.textContent = ''; addRow(box, 'Grundstück', 'nicht abrufbar'); } });
+  }
+  function ptGrundstueck(p, g, kg, tbl) {
+    var gp = propsOf(g);
     setGst(p.d, gp, kg.kg);
     addRow(tbl, 'Grundstücksnummer', String(gp.gnr || '?')); var gRow = tbl.lastChild;
     addRow(tbl, 'Einlagezahl (EZ)', String(gp.ez || '?'));
@@ -2502,15 +2558,6 @@ document.addEventListener('DOMContentLoaded', function () {
       if (selNow === p.sel) setSel(p.sel);
       if (w.open) gNote();
     }).catch(function (err) { logErr('Umriss', err); if (!isAbort(err)) gNote(); });
-  }
-  // Die Karte zeigt hier kein Grundstück: an der Quelle nachsehen
-  function ptGrundstueckSuchen(p) {
-    var d = p.d;
-    p.late('Grundstück', tileAt(katTile, 16, ['gst', 'kg'], d.lng, d.lat, p.sig), function (v) {
-      if (!v[0]) return 'keine Daten an diesem Punkt';
-      setGst(d, v[0], v[1] && v[1].kg);
-      return 'Nr. ' + (d.gnr || '?') + ', EZ ' + (d.ez || '?') + ', KG ' + (d.kg ? d.kg + ' ' : '') + '(' + (d.kgnr || '?') + ')';
-    });
   }
   function ptAgrar(p) {
     if (!HAS_AG || map.getZoom() < 12) return;
@@ -2570,7 +2617,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }, box);
     });
   }
-  function ptGemeinde(p) {
+  function ptGemeinde(p, before) {
     var d = p.d; if (!d.gkz) return;
     p.section('gemeinde', 'Gemeinde und Ämter', function (box) {
       var bz = bezOf(d.gkz), gi = bz && bz.wien ? {
@@ -2618,7 +2665,7 @@ document.addEventListener('DOMContentLoaded', function () {
       lsA.textContent = 'Leerstand';
       setCell(lsB, { t: 'keine offene Liste; Gemeindeamt oder Region fragen', a: [['Websuche Leerstandsbörse', 'https://www.google.com/search?q=' + encodeURIComponent('"' + (d.gemeinde || (bz && bz.name) || '') + '" Leerstand OR Leerstandsbörse OR Leerstandsmanagement')]] });
       lsTr.appendChild(lsA); lsTr.appendChild(lsB); box.appendChild(lsTr);
-    });
+    }, before);
   }
   function ptWald(p) {
     var d = p.d, pt = p.pos;
@@ -2668,15 +2715,17 @@ document.addEventListener('DOMContentLoaded', function () {
     addRow(p.tbl, 'Koordinaten', p.d.lat.toFixed(6) + ', ' + p.d.lng.toFixed(6));
     ptAdresse(p, opt.adresse);
     var inserat = ptInserat(p);
-    ptKataster(p);
+    var katBox = p.tbl.appendChild(document.createElement('tbody')), gemStelle = document.createElement('tbody');
+    var fertig = function () { ptGemeinde(p, gemStelle); ptLinks(p, inserat, wien.qs); };
     ptAgrar(p);
     wien.rows.forEach(function (row) { addRow(p.tbl, row[0], row[1]); });
     ptLage(p);
-    ptBoden(p); ptGemeinde(p); ptWald(p);
+    ptBoden(p); p.tbl.appendChild(gemStelle); ptWald(p);
     // Gesuchte Straße zusätzlich als Linie hervorheben
     if (opt.geo && /LineString/.test(opt.geo.type)) p.sel.features.push({ type: 'Feature', geometry: opt.geo, properties: {} });
+    ptLinks(p, inserat, wien.qs); // ohne Gemeinde; fertig() ergänzt sie
+    ptKatasterLaden(p, katBox, fertig);
     setSel(p.sel);
-    ptLinks(p, inserat, wien.qs);
     ptOeffnen();
   }
 
@@ -2751,7 +2800,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var NOT_SAVED = 'Nicht dauerhaft gespeichert: Der Speicher im Browser ist voll oder gesperrt. Die Änderung gilt nur, bis du die Seite schließt.';
   function merkChange(change) { merk = change(merkStore.read()); var ok = merkStore.write(merk); $('merk-status').textContent = ok ? '' : NOT_SAVED; return ok; }
   // Angaben, die erst nach dem Merken ankommen (Adresse, Widmung …), im Eintrag ergänzen
-  var NACHTRAG_F = ['gnr', 'ez', 'kgnr', 'kg', 'kultur', 'bio', 'widmung', 'adresse', 'adresseNah', 'boden'];
+  var NACHTRAG_F = ['gnr', 'ez', 'kgnr', 'kg', 'gemeinde', 'gkz', 'nutzung', 'kultur', 'bio', 'widmung', 'adresse', 'adresseNah', 'boden'];
   function merkNachtrag(d) {
     if (!d.savedKey) return;
     var o = merkStore.read().filter(function (x) { return BF.merkKey(x) === d.savedKey; })[0], patch = o && BF.nachtrag(o, d, NACHTRAG_F);
