@@ -179,3 +179,97 @@ test('candLimits: Eingaben prüfen statt still kappen oder übergehen', () => {
   assert.match(BF.candLimits({ area: '300', rail: '15.001', bus: '', wald: '' }).error, /Bahnhof.*15\.000 m/);
   assert.match(BF.candLimits({ area: 'viel', rail: '', bus: '', wald: '' }).error, /Mindestfläche.*keine Zahl/);
 });
+
+test('tag: Datum in Ortszeit, auch kurz nach Mitternacht', () => {
+  assert.equal(BF.tag(new Date(2026, 0, 5, 0, 10)), '2026-01-05');
+  assert.equal(BF.tag(new Date(2026, 11, 31, 23, 59)), '2026-12-31');
+});
+
+// Klimadaten für ganze Jahre; wert(tag) liefert die Werte eines Tages
+const klima = (y0, y1, wert) => {
+  const d = { time: [], shortwave_radiation_sum: [], precipitation_sum: [], temperature_2m_min: [], temperature_2m_mean: [] };
+  for (let t = Date.UTC(y0, 0, 1); t <= Date.UTC(y1, 11, 31); t += 864e5) {
+    const tag = new Date(t).toISOString().slice(0, 10), w = wert(tag);
+    d.time.push(tag); d.shortwave_radiation_sum.push(w[0]); d.precipitation_sum.push(w[1]); d.temperature_2m_min.push(w[2]); d.temperature_2m_mean.push(w[3]);
+  }
+  return d;
+};
+
+test('klimaMittel: Mittelwerte je Jahr, letzter Frost und Sommerfrost', () => {
+  const frost = ['2023-04-20', '2024-05-10', '2024-06-20', '2024-12-01'];
+  const m = BF.klimaMittel(klima(2023, 2024, (t) => [3.6, 2, frost.includes(t) ? -1 : 5, 10]), 2023, 2024);
+  assert.equal(Math.round(m.kwh * 10) / 10, 365.5);
+  assert.equal(m.mm, 731);
+  assert.equal(m.temp, 10);
+  assert.equal(m.frost, 2);
+  assert.equal(m.lastMax, '06-20');
+  assert.equal(m.summer, 1);
+});
+
+test('klimaMittel: fehlende Tage oder Werte ergeben keinen Mittelwert', () => {
+  const ganz = () => [3.6, 2, 5, 10];
+  assert.throws(() => BF.klimaMittel(klima(2023, 2024, (t) => (t < '2024' ? ganz() : [null, null, null, null])), 2023, 2024), /unvollständig/);
+  assert.throws(() => BF.klimaMittel(klima(2023, 2023, ganz), 2023, 2024), /unvollständig/);
+  const ohne = klima(2023, 2023, ganz); delete ohne.precipitation_sum;
+  assert.throws(() => BF.klimaMittel(ohne, 2023, 2023), /unvollständig/);
+  assert.throws(() => BF.klimaMittel(null, 2023, 2023), /unvollständig/);
+});
+
+test('klimaEndjahr: Anfang Jänner fehlen die letzten Dezembertage noch', () => {
+  assert.equal(BF.klimaEndjahr(new Date(2027, 0, 3)), 2025);
+  assert.equal(BF.klimaEndjahr(new Date(2027, 0, 20)), 2026);
+  assert.equal(BF.klimaEndjahr(new Date(2026, 11, 25)), 2025);
+});
+
+test('bauStand: ohne Beginn gilt eine Baustelle nicht als laufend', () => {
+  const heute = '2026-12-25';
+  assert.equal(BF.bauStand('2027-01-10', '2027-02-01', heute), 'bald');
+  assert.equal(BF.bauStand('2026-01-10', '2026-02-01', heute), 'vorbei');
+  assert.equal(BF.bauStand('', '2026-02-01', heute), 'vorbei');
+  assert.equal(BF.bauStand('2026-01-10', '2027-02-01', heute), 'läuft');
+  assert.equal(BF.bauStand('2026-01-10', '', heute), 'läuft');
+  assert.equal(BF.bauStand('', '', heute), 'offen');
+  assert.equal(BF.bauStand('', '2027-02-01', heute), 'offen');
+});
+
+test('nachtrag: füllt nur leere Felder', () => {
+  const f = ['adresse', 'adresseNah', 'widmung'];
+  assert.deepEqual(BF.nachtrag({ adresse: '', adresseNah: false }, { adresse: 'Weg 1', adresseNah: true, widmung: '' }, f), { adresse: 'Weg 1', adresseNah: true });
+  assert.equal(BF.nachtrag({ adresse: 'Weg 1' }, { adresse: 'Weg 2' }, f), null);
+});
+
+test('wmsMap: Kachel-Platzhalter und feste Ausschnitte', () => {
+  assert.equal(BF.wmsMap('https://x/wms', 'A b', 512, 512, '{bbox-epsg-3857}'),
+    'https://x/wms?service=WMS&version=1.3.0&request=GetMap&layers=A%20b&styles=&format=image%2Fpng&transparent=true&crs=EPSG%3A3857&width=512&height=512&bbox={bbox-epsg-3857}');
+  assert.ok(BF.wmsMap('https://x/wms', 'A', 8, 8, [1, 2, 3, 4]).endsWith('&width=8&height=8&bbox=1,2,3,4'));
+});
+
+// Künstliche Vektorkacheln wie beim BEV: jede Fläche am Kachelrand mit etwas Überstand abgeschnitten
+const Z = 16, EXTENT = 4096, UEBERSTAND = 20;
+const kachelLoader = (ring, kaputt = []) => async (z, x, y) => {
+  if (kaputt.includes(x + '/' + y)) throw new Error('503');
+  const b = BF.tileBox(x, y, z), rand = UEBERSTAND / EXTENT, w = b[2] - b[0], h = b[3] - b[1];
+  const cut = BF.cutRing(ring, [b[0] - rand * w, b[1] - rand * h, b[2] + rand * w, b[3] + rand * h]);
+  if (!cut) return { layers: {} };
+  const px = cut.map((p) => (p[0] - b[0]) / w * EXTENT), py = cut.map((p) => (b[3] - p[1]) / h * EXTENT);
+  const f = { id: 7, properties: { ns: 57 }, bbox: () => [Math.min(...px), Math.min(...py), Math.max(...px), Math.max(...py)], toGeoJSON: () => ({ geometry: { type: 'Polygon', coordinates: [cut] } }) };
+  return { layers: { nfl: { length: 1, extent: EXTENT, feature: () => f } } };
+};
+const ganzeFlaeche = (ring, load, x, y) => BF.wholeFlaechen({ z: Z, load, layer: 'nfl', key: (f) => f.id, tiles: [[x, y]], max: 40 });
+
+test('wholeFlaechen: Fläche über vier Kacheln wird genau einmal gezählt', async () => {
+  const x = BF.lon2x(16.6, Z), y = BF.lat2y(48.3, Z), b = BF.tileBox(x, y, Z), d = 0.001;
+  const ring = [[b[2] - d, b[1] - d], [b[2] + d, b[1] - d], [b[2] + d, b[1] + d], [b[2] - d, b[1] + d], [b[2] - d, b[1] - d]];
+  const soll = BF.areaCentroid({ type: 'Polygon', coordinates: [ring] }).area;
+  const g = (await ganzeFlaeche(ring, kachelLoader(ring), x, y))[7];
+  assert.ok(!g.open);
+  assert.ok(Math.abs(g.area - soll) / soll < 1e-4, g.area + ' statt ' + soll);
+  assert.ok(Math.abs(g.c[0] - b[2]) < 1e-6 && Math.abs(g.c[1] - b[1]) < 1e-6);
+});
+
+test('wholeFlaechen: fehlt eine Nachbarkachel, gilt die Fläche als unvollständig', async () => {
+  const x = BF.lon2x(16.6, Z), y = BF.lat2y(48.3, Z), b = BF.tileBox(x, y, Z), d = 0.001, m = (b[1] + b[3]) / 2;
+  const ring = [[b[2] - d, m - d], [b[2] + d, m - d], [b[2] + d, m + d], [b[2] - d, m + d], [b[2] - d, m - d]];
+  assert.equal((await ganzeFlaeche(ring, kachelLoader(ring, [(x + 1) + '/' + y]), x, y))[7].open, true);
+  await assert.rejects(ganzeFlaeche(ring, kachelLoader(ring, [x + '/' + y]), x, y), /keine Kachel/);
+});

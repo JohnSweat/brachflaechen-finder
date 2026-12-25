@@ -31,3 +31,7 @@ test('Keine Konfliktmarker und keine rohen BOM-Zeichen', () => {
   assert.ok(!/^(<<<<<<<|=======|>>>>>>>)/m.test(html));
   assert.ok(!html.includes('﻿'));
 });
+
+test('Pflicht-Nennungen der Datenquellen sind verlinkt', () => {
+  for (const u of ['https://www.openstreetmap.org/copyright', 'https://openfreemap.org', 'https://openmaptiles.org', 'https://open-meteo.com']) assert.ok(html.includes('href="' + u), u);
+});
