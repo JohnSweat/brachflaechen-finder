@@ -238,7 +238,7 @@
 <div id="app">
   <main id="map">
     <div id="zoomhint">Für Grundstücke näher heranzoomen</div>
-    <div id="fatal"><div><strong>Die Karte konnte nicht geladen werden.</strong><br>Die Seite braucht eine Internetverbindung und muss direkt im Browser geöffnet sein, nicht in einer Vorschau.</div></div>
+    <div id="fatal"><div><strong>Die Karte konnte nicht geladen werden.</strong><br><span>Die Seite braucht eine Internetverbindung und muss direkt im Browser geöffnet sein, nicht in einer Vorschau.</span></div></div>
   </main>
   <div class="warn" id="offline" hidden><b>Das ist eine gespeicherte Kopie der Seite.</b> Als Datei geöffnet fehlen Grundstücksdaten und Kopieren, und neue Funktionen kommen nicht an. Bitte die Seite über den Link öffnen und dort zum Startbildschirm hinzufügen.<br><a class="btn" href="https://johnsweat.github.io/brachflaechen-finder/">Aktuelle Seite öffnen</a></div>
   <div id="rail">
@@ -437,7 +437,7 @@
         <summary>Was gebaut und geplant wird</summary>
         <div class="gbody legend">
           <div class="row"><input type="checkbox" id="w-baust"><span class="sw pt" style="background:#dc2626"></span><label for="w-baust">Baustellen mit Beginn und Ende</label><span class="cnt" data-cnt="w-baust"></span></div>
-          <div class="swl" data-dep="w-baust"><span><i style="background:#dc2626"></i>läuft</span><span><i style="background:#f59e0b"></i>beginnt bald</span><span>Datum ab Zoom 14</span></div>
+          <div class="swl" data-dep="w-baust"><span><i style="background:#dc2626"></i>läuft</span><span><i style="background:#f59e0b"></i>beginnt bald</span><span><i style="background:#9ca3af"></i>beendet oder Beginn fehlt</span><span>Datum ab Zoom 14</span></div>
           <div class="row"><input type="checkbox" id="w-ubplan"><span class="sw dash" style="border-top-color:#00a3a6"></span><label for="w-ubplan">U-Bahn-Ausbau U2/U5 mit Stationen</label><span class="cnt" data-cnt="w-ubplan"></span></div>
           <div class="row"><input type="checkbox" id="w-bimplan"><span class="sw dash" style="border-top-color:#d1202f"></span><label for="w-bimplan">Neue Straßenbahnstrecken</label><span class="cnt" data-cnt="w-bimplan"></span></div>
           <div class="row"><input type="checkbox" id="w-strplan"><span class="sw dash" style="border-top-color:#b45309"></span><label for="w-strplan">Straßenplanung: Autobahn, Schnellstraße, Hauptstraße</label><span class="cnt" data-cnt="w-strplan"></span></div>
@@ -553,6 +553,7 @@
           <div class="links" id="pt-search-links"></div>
         </div>
         <p class="hint">Mit Katastralgemeinde und Einlagezahl (EZ) bekommst du beim Bezirksgericht oder online einen Grundbuchauszug. Dort steht der Eigentümer.</p>
+        <p class="hint">Adressen: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende. Abstände: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>, Daten von <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Klima: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), daraus Mittelwerte berechnet.</p>
       </div>
     </div>
 
@@ -570,6 +571,7 @@
         <div class="links"><button type="button" id="cand-run">Kandidaten suchen</button></div>
         <p class="hint" id="cand-status"></p>
         <div id="cand-list" class="list"></div>
+        <p class="hint">Abstände: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>, Daten von <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>
       </div>
     </section>
 
@@ -652,7 +654,17 @@ document.addEventListener('DOMContentLoaded', function () {
     try { var v = localStorage.getItem(key); if (v) d.open = v === 'auf'; } catch (e) {}
     d.addEventListener('toggle', function () { try { localStorage.setItem(key, d.open ? 'auf' : 'zu'); } catch (e) {} });
   });
-  if (!window.maplibregl || !window.BF) { $('fatal').style.display = 'grid'; return; }
+  function fatal(title, text) {
+    if (title) { $('fatal').querySelector('strong').textContent = title; $('fatal').querySelector('span').textContent = text; }
+    $('fatal').style.display = 'grid';
+  }
+  if (!window.maplibregl || !window.BF) { fatal(); return; }
+
+  // Fehler, die auf der Seite nur als „nicht abrufbar“ oder gar nicht erscheinen, mit Ursache in die Browser-Konsole schreiben.
+  // Abbrüche sind gewollt und zählen nicht. Gesperrter Browser-Speicher für Ansicht und Klappzustand bleibt still: Dann gilt der Startwert.
+  function logErr(where, err) { if (!isAbort(err)) console.warn('[brachflaechen] ' + where + ':', (err && err.message) || err); }
+  // Für .catch(): Fehler protokollieren und mit einem Ersatzwert weiterarbeiten
+  function orElse(where, value) { return function (err) { logErr(where, err); return value; }; }
 
   // ---------- Konfiguration ----------
   var BM = function (layer, ext) {
@@ -676,6 +688,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Bezirke, Bundesländer und Geometrie liegen in lib.js (dort auch getestet)
   var landOf = BF.landOf, bezOf = BF.bezOf;
+  var isAbort = BF.isAbort;
   var NS_NAME = { 40: 'Landwirtschaftlich genutzte Grundfläche', 41: 'Gebäude', 42: 'Parkplatz', 48: 'Acker, Wiese oder Weide', 52: 'Garten', 53: 'Weingarten', 54: 'Alpe', 55: 'Krummholzfläche', 56: 'Wald', 57: 'Verbuschte Fläche', 58: 'Forststraße', 59: 'Fließendes Gewässer', 60: 'Stehendes Gewässer', 61: 'Feuchtgebiet', 62: 'Vegetationsarme Fläche', 63: 'Betriebsfläche', 64: 'Gewässerrandfläche', 65: 'Verkehrsrandfläche', 72: 'Friedhof', 83: 'Gebäudenebenfläche', 84: 'Abbaufläche, Halde oder Deponie', 87: 'Fels- und Geröllfläche', 88: 'Gletscher', 92: 'Schienenverkehrsanlage', 95: 'Straßenverkehrsanlage', 96: 'Freizeitfläche' };
 
   // ---------- Bodenkarte eBOD (BFW): Klassen und Farben wie auf bodenkarte.at ----------
@@ -782,7 +795,8 @@ document.addEventListener('DOMContentLoaded', function () {
   // ---------- Zusatzschichten: Wien (offene Daten der Stadt) und ganz Österreich (Lärm, Breitband) ----------
   var WIEN_BOUNDS = [16.15, 48.08, 16.62, 48.36];
   function WMTS_W(layer, style, ext) { return ['https://mapsneu.wien.gv.at/wmts/' + layer + '/' + style + '/google3857/{z}/{y}/{x}.' + ext]; }
-  function LAERM(layer) { return ['https://inspire.lfrz.gv.at/000804/wms?service=WMS&version=1.3.0&request=GetMap&layers=' + layer + '&styles=&format=image%2Fpng&transparent=true&crs=EPSG%3A3857&width=512&height=512&bbox={bbox-epsg-3857}']; }
+  function WMS_T(base, layer) { return BF.wmsMap(base, layer, 512, 512, '{bbox-epsg-3857}'); }
+  function LAERM(layer) { return [WMS_T('https://inspire.lfrz.gv.at/000804/wms', layer)]; }
   function BBA(set, layer) { return ['https://breitbandatlas.gv.at/resources/gwc/service/wmts/rest/' + set + '/' + layer + '/EPSG:3857/EPSG:3857:{z}/{y}/{x}?format=image/png']; }
   // Luftbilder der Stadt Wien: [Ebene, Stil, Jahr, höchste Zoomstufe]
   var WIEN_LB = [['lb1938', 'grau', '1938', 19], ['lb1956', 'grau', '1956', 19], ['lb1961', 'grau', '1961', 19], ['lb1971', 'grau', '1971', 19], ['lb1971mU', 'grau', '1971 mit Umland', 19],
@@ -804,15 +818,15 @@ document.addEventListener('DOMContentLoaded', function () {
     'w-bbfix': { tiles: BBA('Festnetz', 'resources:bbafix'), max: 17, op: 0.6, attr: 'breitbandatlas.gv.at' },
     'w-bbmob': { tiles: BBA('Mobilfunknetz', 'resources:mobile'), max: 17, op: 0.6, attr: 'breitbandatlas.gv.at' },
     'w-fwpcode': { tiles: WMTS_W('flwbplgen', 'grau', 'png'), bounds: WIEN_BOUNDS, max: 19, op: 1, minzoom: 15, top: true },
-    'w-wep': { tiles: [WEP_WMS + '?service=WMS&version=1.3.0&request=GetMap&layers=' + encodeURIComponent(WEP_LAYER) + '&styles=&format=image%2Fpng&transparent=true&crs=EPSG%3A3857&width=512&height=512&bbox={bbox-epsg-3857}'], size: 512, max: 22, op: 0.35, attr: 'Waldentwicklungsplan © BML (CC BY 4.0)' },
-    'w-schutzw': { tiles: [SW_WMS + '?service=WMS&version=1.3.0&request=GetMap&layers=' + encodeURIComponent('Hinweiskarte Schutzwald') + '&styles=&format=image%2Fpng&transparent=true&crs=EPSG%3A3857&width=512&height=512&bbox={bbox-epsg-3857}'], size: 512, max: 22, op: 0.6, attr: 'Schutzwald, Bannwald © BML' },
-    'w-bannw': { tiles: [SW_WMS + '?service=WMS&version=1.3.0&request=GetMap&layers=Bannwald&styles=&format=image%2Fpng&transparent=true&crs=EPSG%3A3857&width=512&height=512&bbox={bbox-epsg-3857}'], size: 512, max: 22, op: 0.7, attr: 'Schutzwald, Bannwald © BML' },
+    'w-wep': { tiles: [WMS_T(WEP_WMS, WEP_LAYER)], size: 512, max: 22, op: 0.35, attr: 'Waldentwicklungsplan © BML (CC BY 4.0)' },
+    'w-schutzw': { tiles: [WMS_T(SW_WMS, 'Hinweiskarte Schutzwald')], size: 512, max: 22, op: 0.6, attr: 'Schutzwald, Bannwald © BML' },
+    'w-bannw': { tiles: [WMS_T(SW_WMS, 'Bannwald')], size: 512, max: 22, op: 0.7, attr: 'Schutzwald, Bannwald © BML' },
     'w-wander': { tiles: ['https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png'], max: 17, op: 0.9, top: true, attr: 'Wanderwege: <a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>, © OpenStreetMap (ODbL)' },
-    'w-gw': { tiles: [GW_WMS + '?service=WMS&version=1.3.0&request=GetMap&layers=' + GW_LAYER + '&styles=&format=image%2Fpng&transparent=true&crs=EPSG%3A3857&width=512&height=512&bbox={bbox-epsg-3857}'], size: 512, max: 22, op: 1, top: true, attr: 'Grundwasser: eHYD, BML' }
+    'w-gw': { tiles: [WMS_T(GW_WMS, GW_LAYER)], size: 512, max: 22, op: 1, top: true, attr: 'Grundwasser: eHYD, BML' }
   };
   var RANG_TXT = { B: 'Basisroute', G: 'Grundnetz', E: 'erweitertes Grundnetz' };
   // Datum und Status für Baustellen und Planungen
-  var TODAY = (function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); })();
+  var TODAY = BF.tag(new Date());
   function isoD(s) { var m = /(\d{4}-\d{2}-\d{2})/.exec(s || ''); return m ? m[1] : ''; }
   function kurzD(iso) { return !iso ? '?' : iso.slice(0, 4) === TODAY.slice(0, 4) ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : iso.slice(5, 7) + '/' + iso.slice(0, 4); }
   function restTxt(iso) { var d = Math.round((Date.parse(iso) - Date.parse(TODAY)) / 864e5); return !isFinite(d) || d < 0 ? '' : d > 60 ? ' (noch ' + Math.round(d / 30.4) + ' Monate)' : ' (noch ' + d + (d === 1 ? ' Tag)' : ' Tage)'); }
@@ -822,14 +836,19 @@ document.addEventListener('DOMContentLoaded', function () {
   function phase(s) { var m = /(\d+)\./.exec(tx(s)); return m ? m[1] : ''; }
   function phaseTxt(s) { return phase(s) ? phase(s) + '. Ausbauphase' : tx(s); }
   function eroeff(p) { return tx(p.EROEFF_JAHR) ? (tx(p.EROEFF_MONAT) ? ('0' + tx(p.EROEFF_MONAT)).slice(-2) + '/' : '') + tx(p.EROEFF_JAHR) : ''; }
-  function bauPrep(f) {
-    var p = f.properties, a = isoD(p.OBJEKT_BEGINN), b = isoD(p.OBJEKT_ENDE);
-    p._st = a && a > TODAY ? 'bald' : b && b < TODAY ? 'vorbei' : 'läuft';
-    p._lbl = p._st === 'bald' ? 'ab ' + kurzD(a) : p._st === 'vorbei' ? 'beendet' : 'bis ' + kurzD(b);
+  // prep-Funktionen liefern Zusatzfelder für die Darstellung; wFetch hängt sie an eine Kopie der Merkmale
+  function bauPrep(p) {
+    var a = isoD(p.OBJEKT_BEGINN), b = isoD(p.OBJEKT_ENDE), st = BF.bauStand(a, b, TODAY);
+    return { _st: st, _lbl: st === 'bald' ? 'ab ' + kurzD(a) : st === 'vorbei' ? 'beendet' : b ? 'bis ' + kurzD(b) : 'Ende offen' };
+  }
+  function bauZeit(p) {
+    var a = isoD(p.OBJEKT_BEGINN), b = isoD(p.OBJEKT_ENDE), bis = b ? ', geplant bis ' + fmtD(b) : ', Ende nicht angegeben';
+    if (p._st === 'vorbei') return 'beendet am ' + fmtD(b);
+    if (p._st === 'bald') return 'beginnt am ' + fmtD(a) + bis;
+    return (p._st === 'offen' ? 'Beginn nicht angegeben' : 'läuft seit ' + fmtD(a)) + bis + restTxt(b);
   }
   function bauInfo(p) {
-    var a = isoD(p.OBJEKT_BEGINN), b = isoD(p.OBJEKT_ENDE);
-    var zeit = p._st === 'bald' ? 'beginnt am ' + fmtD(a) + ', geplant bis ' + fmtD(b) : p._st === 'vorbei' ? 'beendet am ' + fmtD(b) : 'läuft seit ' + fmtD(a) + ', geplant bis ' + fmtD(b) + restTxt(b);
+    var zeit = bauZeit(p);
     var k = [tx(p.ANSPRECHPERSON), tx(p.ANSPRECHPERSON_TEL)].filter(Boolean).join(', ');
     return [['Baustelle', tx(p.BEZEICHNUNG)], ['Zeitraum', zeit],
       ['Arbeiten', [tx(p.BEHINDERUNGSART), tx(p.ANTRAGSTELLER) ? 'Bauherr: ' + tx(p.ANTRAGSTELLER) : ''].filter(Boolean).join(' · ')],
@@ -837,9 +856,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function bauZp(p) {
     if (p._st === 'vorbei') return null;
-    var a = isoD(p.OBJEKT_BEGINN), b = isoD(p.OBJEKT_ENDE);
-    return { g: p._st === 'bald' ? 1 : 0, key: p._st === 'bald' ? a : b, title: tx(p.BEZEICHNUNG),
-      when: p._st === 'bald' ? 'ab ' + fmtD(a) + ' bis ' + fmtD(b) : 'bis ' + fmtD(b) + restTxt(b), what: [tx(p.BEHINDERUNGSART), tx(p.ANTRAGSTELLER)].filter(Boolean).join(' · ') };
+    return { g: { bald: 1, offen: 4 }[p._st] || 0, key: isoD(p._st === 'bald' ? p.OBJEKT_BEGINN : p.OBJEKT_ENDE), title: tx(p.BEZEICHNUNG), when: bauZeit(p), what: [tx(p.BEHINDERUNGSART), tx(p.ANTRAGSTELLER)].filter(Boolean).join(' · ') };
   }
   // Eröffnungsjahre einer U-Bahn-Linie aus ihren geplanten Stationen derselben Ausbauphase
   function ubJahre(p) {
@@ -878,14 +895,14 @@ document.addEventListener('DOMContentLoaded', function () {
       info: function (p) { return [['Geplante U-Bahn-Station', tx(p.HTXT) + (tx(p.HBEM) ? ' (' + tx(p.HBEM) + ')' : '')], eroeff(p) ? ['Eröffnung geplant', eroeff(p)] : null, tx(p.KOMMENTAR) ? ['Ausbauphase', phaseTxt(p.KOMMENTAR)] : null]; },
       zp: function (p) { return { g: 2, key: tx(p.EROEFF_JAHR) || '9999', title: tx(p.HBEM) + (phase(p.KOMMENTAR) ? ', ' + phaseTxt(p.KOMMENTAR) : ''), when: eroeff(p) ? 'Eröffnung geplant ' + eroeff(p) : 'Termin offen', what: tx(p.HTXT) }; },
       q: function (p) { return { t: tx(p.HBEM) + (phase(p.KOMMENTAR) ? ' ' + phaseTxt(p.KOMMENTAR) : ''), q: 'Wiener Linien ' + tx(p.HBEM) + ' ' + phaseTxt(p.KOMMENTAR) + ' Baustart Eröffnung' }; } },
-    bimplan: { t: 'PLANUNGBIMOGD', prep: function (f) { f.properties._lbl = 'Linie ' + tx(f.properties.LINIE); },
+    bimplan: { t: 'PLANUNGBIMOGD', prep: function (p) { return { _lbl: 'Linie ' + tx(p.LINIE) }; },
       info: function (p) { return [['Straßenbahn in Planung', 'Linie ' + tx(p.LINIE) + (tx(p.KOMMENTAR) ? ': ' + tx(p.KOMMENTAR) : '')], ['Eröffnung', tx(p.EROEFFNUNG) || 'kein Termin in den Daten']]; },
       zp: function (p) { return { g: 2, key: jahr(p.EROEFFNUNG) || '9999', title: 'Straßenbahn Linie ' + tx(p.LINIE), when: tx(p.EROEFFNUNG) ? 'Eröffnung ' + tx(p.EROEFFNUNG) : 'Termin offen', what: tx(p.KOMMENTAR) }; },
       q: function (p) { return { t: 'Linie ' + tx(p.LINIE) + (tx(p.KOMMENTAR) ? ' ' + tx(p.KOMMENTAR) : ''), q: 'Wien Straßenbahn Linie ' + tx(p.LINIE) + ' ' + tx(p.KOMMENTAR) + ' Baustart' }; } },
     bimhalt: { t: 'PLANUNGBIMHALTOGD',
       info: function (p) { return [['Geplante Haltestelle', tx(p.HST_NAME) + ' (Linie ' + tx(p.LINIE) + ')'], tx(p.EROEFFNUNG) ? ['Eröffnung', tx(p.EROEFFNUNG)] : null]; },
       q: function (p) { return { t: 'Linie ' + tx(p.LINIE), q: 'Wien Straßenbahn Linie ' + tx(p.LINIE) + ' neue Strecke Baustart' }; } },
-    strpl: { t: ['PLANUNGAUTOBOGD', 'PLANUNGSCHNELLOGD', 'PLANUNGHPTSTROGD'], prep: function (f) { var p = f.properties; p._lbl = tx(p.NAME) + (jahr(p.FERTIG) ? ' · ' + tx(p.FERTIG) : ''); },
+    strpl: { t: ['PLANUNGAUTOBOGD', 'PLANUNGSCHNELLOGD', 'PLANUNGHPTSTROGD'], prep: function (p) { return { _lbl: tx(p.NAME) + (jahr(p.FERTIG) ? ' · ' + tx(p.FERTIG) : '') }; },
       info: function (p) { return [['Straßenplanung', tx(p.NAME) + (tx(p.KOMMENTAR) ? ', ' + tx(p.KOMMENTAR) : '')], ['Fertigstellung', tx(p.FERTIG) || 'kein Termin in den Daten'], tx(p.STATUS) || tx(p.STAND) ? ['Stand', [tx(p.STATUS), tx(p.STAND)].filter(Boolean).join(', ')] : null, tx(p.QUELLE) ? ['Zuständig', tx(p.QUELLE)] : null]; },
       zp: function (p) { return { g: 2, key: jahr(p.FERTIG) || '9998', title: tx(p.NAME), when: tx(p.FERTIG) ? 'fertig ' + tx(p.FERTIG) : 'Termin offen', what: [tx(p.STATUS), tx(p.KOMMENTAR), tx(p.QUELLE)].filter(Boolean).join(' · ') }; },
       q: function (p) { return { t: tx(p.NAME), q: tx(p.NAME) + ' ' + (tx(p.QUELLE) === 'ASFINAG' ? 'ASFINAG' : 'Wien') + ' Baustart' }; } },
@@ -955,7 +972,7 @@ document.addEventListener('DOMContentLoaded', function () {
     { z: 'line', id: 'w-wlb', type: 'line', source: 'w-rail', filter: ['==', LT, 6], paint: { 'line-color': '#00838f', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.5, 16, 4] } },
     { z: 'line', id: 'w-sbahn', type: 'line', source: 'w-rail', filter: ['==', LT, 5], paint: { 'line-color': '#0a64ad', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.5, 16, 4] } },
     { z: 'line', id: 'w-ubahn', type: 'line', source: 'w-rail', filter: ['==', LT, 4], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': U_COL, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2, 16, 6] } },
-    { z: 'line', id: 'w-baul', type: 'line', source: 'w-baul', paint: { 'line-color': ['match', ['get', '_st'], 'bald', '#f59e0b', 'vorbei', '#9ca3af', '#dc2626'], 'line-width': 5, 'line-opacity': 0.85 } },
+    { z: 'line', id: 'w-baul', type: 'line', source: 'w-baul', paint: { 'line-color': ['match', ['get', '_st'], 'bald', '#f59e0b', 'vorbei', '#9ca3af', 'offen', '#9ca3af', '#dc2626'], 'line-width': 5, 'line-opacity': 0.85 } },
     { z: 'line', id: 'w-strpl', type: 'line', source: 'w-strpl', paint: { 'line-color': ['match', ['get', '_t'], 'PLANUNGHPTSTROGD', '#f59e0b', '#b45309'], 'line-width': 4, 'line-dasharray': [2, 1] } },
     { z: 'line', id: 'w-bimplan', type: 'line', source: 'w-bimplan', paint: { 'line-color': '#d1202f', 'line-width': 4, 'line-dasharray': [1.5, 1] } },
     { z: 'line', id: 'w-ubplan', type: 'line', source: 'w-ubplan', paint: { 'line-color': ['match', ['get', 'NAME'], 'U2', '#a762a3', 'U5', '#00a3a6', '#0b3d91'], 'line-width': 6, 'line-dasharray': [1.5, 1] } },
@@ -968,7 +985,7 @@ document.addEventListener('DOMContentLoaded', function () {
     { z: 'pt', id: 'w-garage', type: 'circle', source: 'w-garage', paint: { 'circle-radius': ['match', ['get', 'PARK_AND_RIDE'], 'Y', 7, 4.5], 'circle-color': ['match', ['get', 'PARK_AND_RIDE'], 'Y', '#1d4ed8', '#64748b'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } },
     { z: 'pt', id: 'w-pv', type: 'circle', source: 'w-pv', paint: { 'circle-radius': ['interpolate', ['linear'], ['to-number', ['get', 'LEISTUNG'], 100], 100, 3.5, 1000, 6, 3000, 8], 'circle-color': '#fbbf24', 'circle-stroke-color': '#92400e', 'circle-stroke-width': 1 } },
     { z: 'pt', id: 'w-energie', type: 'circle', source: 'w-energie', paint: { 'circle-radius': ['interpolate', ['linear'], ['max', ['to-number', ['get', 'ELEKTR_BRU'], 0], ['to-number', ['get', 'THERM_BRUT'], 0]], 0, 5, 5, 7, 50, 10, 500, 15], 'circle-color': ['match', ['get', 'TYP'], 'WK', '#0ea5e9', 'SK', '#f59e0b', 'WA', '#1d4ed8', 'GA', '#6b7280', 'MV', '#7c2d12', 'BM', '#65a30d', 'ND', '#db2777', '#111111'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } },
-    { z: 'pt', id: 'w-baup', type: 'circle', source: 'w-baup', paint: { 'circle-radius': 7, 'circle-color': ['match', ['get', '_st'], 'bald', '#f59e0b', 'vorbei', '#9ca3af', '#dc2626'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } },
+    { z: 'pt', id: 'w-baup', type: 'circle', source: 'w-baup', paint: { 'circle-radius': 7, 'circle-color': ['match', ['get', '_st'], 'bald', '#f59e0b', 'vorbei', '#9ca3af', 'offen', '#9ca3af', '#dc2626'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } },
     { z: 'pt', id: 'w-bimhalt', type: 'circle', source: 'w-bimhalt', paint: { 'circle-radius': 4.5, 'circle-color': '#ffffff', 'circle-stroke-color': '#d1202f', 'circle-stroke-width': 2.5 } },
     { z: 'pt', id: 'w-ubhalt', type: 'circle', source: 'w-ubhalt', paint: { 'circle-radius': 6, 'circle-color': '#ffffff', 'circle-stroke-color': ['match', ['get', 'HBEM'], 'U2', '#a762a3', 'U5', '#00a3a6', '#0b3d91'], 'circle-stroke-width': 3 } },
     { z: 'pt', id: 'w-ubahn-lbl', type: 'symbol', source: 'w-rail', minzoom: 13, filter: ['==', LT, 4], layout: wLineLbl(), paint: W_LINE_TXT },
@@ -1066,16 +1083,24 @@ document.addEventListener('DOMContentLoaded', function () {
     { id: 'boden', type: 'fill', source: 'boden', 'source-layer': 'bodenform_mpoly', layout: { visibility: 'none' }, paint: { 'fill-color': bodenColor('ackerwert'), 'fill-opacity': 0.55 } },
     { id: 'boden-o', type: 'line', source: 'boden', 'source-layer': 'bodenform_mpoly', minzoom: 13, layout: { visibility: 'none' }, paint: { 'line-color': '#5b4a2f', 'line-width': 0.6, 'line-opacity': 0.6 } });
 
-  var map = new maplibregl.Map({
-    container: 'map',
-    center: view.center, zoom: view.zoom, minZoom: 6, maxZoom: 20,
-    maxBounds: [[8.0, 45.8], [18.3, 49.6]],
-    style: {
-      version: 8, glyphs: KAT_GLYPHS,
-      sources: SOURCES,
-      layers: layers
-    }
-  });
+  var map;
+  try {
+    map = new maplibregl.Map({
+      container: 'map',
+      center: view.center, zoom: view.zoom, minZoom: 6, maxZoom: 20,
+      maxBounds: [[8.0, 45.8], [18.3, 49.6]],
+      attributionControl: { compact: true, customAttribution: '<a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a> | Suche und Adressen: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' },
+      style: {
+        version: 8, glyphs: KAT_GLYPHS,
+        sources: SOURCES,
+        layers: layers
+      }
+    });
+  } catch (e) {
+    logErr('Karte', e);
+    fatal('Dein Browser kann die Karte nicht zeichnen.', 'Die Karte braucht WebGL, die 3D-Grafik des Browsers. Schalte die Hardwarebeschleunigung in den Browser-Einstellungen ein oder nimm einen anderen Browser.');
+    return;
+  }
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
   if (window.isSecureContext && navigator.geolocation) {
     map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'bottom-right');
@@ -1357,6 +1382,8 @@ document.addEventListener('DOMContentLoaded', function () {
   function resetStat(s) { stat[s] = { ok: 0, err: 0 }; paintDots(); }
   map.on('error', function (e) {
     var s = e.sourceId || (e.source && e.source.id);
+    // Je Quelle nur den ersten Fehler: Bei einem Ausfall kommen Hunderte Kachel-Fehler
+    if (!s || !stat[s] || !stat[s].err) logErr('Karte' + (s ? ', Quelle ' + s : ''), e.error);
     if (!s) return;
     stat[s] = stat[s] || { ok: 0, err: 0 }; stat[s].err++; paintDots();
   });
@@ -1398,7 +1425,7 @@ document.addEventListener('DOMContentLoaded', function () {
   bodenLegend();
 
   // ---------- Luftbild früher (Esri Wayback) ----------
-  var wb = { items: {}, current: null, timer: null };
+  var wb = { items: {}, current: null, timer: null, tok: 0 };
   function wbDate(title) { var m = /(\d{4}-\d{2}-\d{2})/.exec(title || ''); return m ? m[1] : ''; }
   function wbFill(cfg) {
     wb.items = cfg;
@@ -1439,6 +1466,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function wbMeta() {
     clearTimeout(wb.timer);
+    var my = ++wb.tok; // eine späte Antwort gehört zum alten Bild oder Ausschnitt
     if (!$('l-wayback').checked || !wb.current) return;
     if (wb.current.indexOf('wien:') === 0) {
       var w = WIEN_LB_BY[wb.current.slice(5)];
@@ -1452,12 +1480,13 @@ document.addEventListener('DOMContentLoaded', function () {
       var geom = encodeURIComponent(JSON.stringify({ x: c.lng, y: c.lat, spatialReference: { wkid: 4326 } }));
       var u = it.metadataLayerUrl + '/' + (23 - z) + '/query?f=json&where=1%3D1&outFields=SRC_DATE2,NICE_DESC,SRC_RES&returnGeometry=false&geometryType=esriGeometryPoint&spatialRel=esriSpatialRelIntersects&geometry=' + geom;
       $('wb-date').textContent = 'Aufnahmedatum: wird abgefragt…';
-      fetch(u).then(function (r) { return r.json(); }).then(function (j) {
+      fetchT(u, 15000).then(json).then(function (j) {
+        if (my !== wb.tok) return;
         var a = j && j.features && j.features[0] && j.features[0].attributes;
         if (!a || !a.SRC_DATE2) { $('wb-date').textContent = 'Aufnahmedatum in Kartenmitte: nicht verfügbar.'; return; }
         var d = new Date(a.SRC_DATE2).toISOString().slice(0, 10);
         $('wb-date').textContent = 'Aufnahmedatum in Kartenmitte: ' + d + (a.NICE_DESC ? ' (' + a.NICE_DESC + ')' : '');
-      }).catch(function () { $('wb-date').textContent = 'Aufnahmedatum in Kartenmitte: nicht abrufbar.'; });
+      }).catch(function (e) { logErr('Wayback-Aufnahmedatum', e); if (my === wb.tok) $('wb-date').textContent = 'Aufnahmedatum in Kartenmitte: nicht abrufbar.'; });
     }, 700);
   }
   $('l-wayback').addEventListener('change', wbApply);
@@ -1471,7 +1500,9 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   $('wb-release').addEventListener('change', function () { wb.current = this.value; wbApply(); });
   $('wb-op').addEventListener('input', function () { if (map.getLayer('wayback')) map.setPaintProperty('wayback', 'raster-opacity', this.value / 100); });
-  fetch(WB_CONFIG).then(function (r) { return r.json(); }).then(wbFill).catch(function () { wbFill(WB_FALLBACK); });
+  fetchT(WB_CONFIG, 20000).then(json).then(wbFill).catch(function (e) { logErr('Wayback-Liste', e); wbFill(WB_FALLBACK); })
+    .then(function () { if ($('l-wayback').checked) wbApply(); }) // Schalter war schon an, bevor die Liste da war
+    .catch(orElse('Wayback-Anzeige'));
 
   // ---------- INVEKOS (WMS) ----------
   function ivApply() {
@@ -1479,8 +1510,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (map.getSource('invekos')) map.removeSource('invekos');
     if (!$('l-invekos').checked) { paintDots(); return; }
     var name = $('iv-select').value; if (!name) return;
-    var url = IV_WMS + '?service=WMS&version=1.3.0&request=GetMap&layers=' + encodeURIComponent(name) +
-      '&styles=&format=image%2Fpng&transparent=true&crs=EPSG%3A3857&width=512&height=512&bbox={bbox-epsg-3857}';
+    var url = WMS_T(IV_WMS, name);
     resetStat('invekos');
     map.addSource('invekos', { type: 'raster', tiles: [url], tileSize: 512, attribution: 'INVEKOS © AMA' });
     map.addLayer({ id: 'invekos', type: 'raster', source: 'invekos', minzoom: 12, paint: { 'raster-opacity': $('iv-op').value / 100 } }, 'nfl-' + Object.keys(NUTZ)[0]);
@@ -1497,7 +1527,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ivReady = retry(function () {
       return fetchT(IV_WMS + '?service=WMS&version=1.3.0&request=GetCapabilities', 15000).then(function (r) { if (!r.ok) throw new Error('INVEKOS ' + r.status); return r.text(); });
     }).then(ivFill);
-    ivReady.then(function () { $('iv-hint').hidden = true; }, function () { ivReady = null; $('iv-hint').hidden = false; });
+    ivReady.then(function () { $('iv-hint').hidden = true; }, function (e) { logErr('INVEKOS-Jahrgänge', e); ivReady = null; $('iv-hint').hidden = false; });
     return ivReady;
   }
   function ivFill(t) {
@@ -1524,8 +1554,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (map.getLayer('hq')) map.removeLayer('hq');
     if (map.getSource('hq')) map.removeSource('hq');
     if (!$('l-hq').checked) { paintDots(); return; }
-    var url = HQ_WMS + '?service=WMS&version=1.3.0&request=GetMap&layers=' + encodeURIComponent(HQ_LAYER) +
-      '&styles=&format=image%2Fpng&transparent=true&crs=EPSG%3A3857&width=512&height=512&bbox={bbox-epsg-3857}';
+    var url = WMS_T(HQ_WMS, HQ_LAYER);
     resetStat('hq');
     map.addSource('hq', { type: 'raster', tiles: [url], tileSize: 512, attribution: 'Hochwasser © Umweltbundesamt' });
     map.addLayer({ id: 'hq', type: 'raster', source: 'hq', minzoom: 11, paint: { 'raster-opacity': 0.6 } }, 'nfl-' + Object.keys(NUTZ)[0]);
@@ -1567,6 +1596,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function wfsFeatures(t, cql, bb, max) {
     return fetchT(wfsUrl(t, cql, bb, max), 45000).then(json).then(function (j) { return { features: j.features || [], missing: 0 }; }).catch(function (e) {
       if (bb) throw e;
+      logErr('Wien ' + t + ', hole Objekte einzeln', e);
       return fetchT(WFS + t + '&propertyName=OBJECTID' + (cql ? '&CQL_FILTER=' + encodeURIComponent(cql) : ''), 30000).then(json).then(function (j) {
         var total = (j.features || []).length;
         var ids = (j.features || []).map(function (f) { return f.properties && Number(f.properties.OBJECTID); }).filter(function (v) { return isFinite(v); });
@@ -1580,9 +1610,10 @@ document.addEventListener('DOMContentLoaded', function () {
         for (var i = 0; i < ids.length; i += 20) batches.push(ids.slice(i, i + 20));
         return pool(batches.map(function (bt) {
           return function () {
-            return get(bt).catch(function () {
+            return get(bt).catch(function (e) {
+              logErr('Wien ' + t + ', Objekte ' + bt.join(','), e);
               if (bt.length === 1) return [];
-              return pool(bt.map(function (id) { return function () { return get([id]).catch(function () { return []; }); }; }), 1)
+              return pool(bt.map(function (id) { return function () { return get([id]).catch(orElse('Wien ' + t + ', Objekt ' + id, [])); }; }), 1)
                 .then(function (parts) { return [].concat.apply([], parts); });
             });
           };
@@ -1595,13 +1626,12 @@ document.addEventListener('DOMContentLoaded', function () {
     var ts = Array.isArray(s.t) ? s.t : [s.t];
     return Promise.all(ts.map(function (t) {
       return wfsFeatures(t, s.cql, bb, max).then(function (r) {
-        r.features.forEach(function (f) { f.properties = f.properties || {}; f.properties._t = t; });
-        return r;
+        return { missing: r.missing, features: r.features.map(function (f) { return Object.assign({}, f, { properties: Object.assign({}, f.properties, { _t: t }) }); }) };
       });
     })).then(function (parts) {
       var feats = [].concat.apply([], parts.map(function (r) { return r.features; })), missing = parts.reduce(function (n, r) { return n + r.missing; }, 0);
       if (s.mid) feats = feats.map(midPoint).filter(Boolean);
-      if (s.prep) feats.forEach(s.prep);
+      if (s.prep) feats = feats.map(function (f) { return Object.assign({}, f, { properties: Object.assign({}, f.properties, s.prep(f.properties)) }); });
       return { type: 'FeatureCollection', features: feats, missing: missing };
     });
   }
@@ -1623,12 +1653,12 @@ document.addEventListener('DOMContentLoaded', function () {
       var my = s.req = (s.req || 0) + 1;
       s.state = 'load'; wPaint();
       wFetch(s, bb, max).then(function (fc) { if (my !== s.req) return; s.bb = bb; s.capped = fc.features.length >= max; wSet(key, fc); })
-        .catch(function () { if (my === s.req) { s.state = 'err'; wPaint(); zpSoon(true); } });
+        .catch(function (e) { logErr('Wien ' + key, e); if (my === s.req) { s.state = 'err'; wPaint(); zpSoon(true); } });
       return;
     }
     if (s.state === 'ok' || s.state === 'load') return;
     s.state = 'load'; wPaint();
-    wFetch(s).then(function (fc) { wSet(key, fc); }).catch(function () { s.state = 'err'; wPaint(); zpSoon(true); });
+    wFetch(s).then(function (fc) { wSet(key, fc); }).catch(function (e) { logErr('Wien ' + key, e); s.state = 'err'; wPaint(); zpSoon(true); });
   }
   var cntEl = {};
   function wPaintNow() {
@@ -1694,8 +1724,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // ---------- Zeitplan im Kartenausschnitt: was wann gebaut wird ----------
   var ZP_SRC = ['baup', 'baul', 'ubhalt', 'bimplan', 'strpl', 'strplf', 'verf', 'bausp'];
-  var ZP_HEAD = ['Baustellen jetzt, nach Ende sortiert', 'Baustellen, die bald beginnen', 'Geplante Projekte, nach Jahr', 'Widmung im Verfahren'];
-  var ZP_COL = ['#dc2626', '#f59e0b', '#2563eb', '#7c3aed'];
+  var ZP_HEAD = ['Baustellen jetzt, nach Ende sortiert', 'Baustellen, die bald beginnen', 'Geplante Projekte, nach Jahr', 'Widmung im Verfahren', 'Baustellen ohne Beginn in den Daten'];
+  var ZP_COL = ['#dc2626', '#f59e0b', '#2563eb', '#7c3aed', '#9ca3af'];
   var gBox = BF.gBox, gPoint = BF.gPoint;
   // Solange ein Eintrag offen ist, bleibt die Liste stehen, auch wenn die Karte zu ihm fährt
   var zpTimer = null, zpPin = false;
@@ -1801,22 +1831,32 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // ---------- Rechen-Helfer ----------
-  var RAD = BF.RAD, hav = BF.hav, polys = BF.polys, areaCentroid = BF.areaCentroid, inPoly = BF.inPoly, merc = BF.merc;
+  var RAD = BF.RAD, lon2x = BF.lon2x, lat2y = BF.lat2y, wholeFlaechen = BF.wholeFlaechen, hav = BF.hav, polys = BF.polys, inPoly = BF.inPoly, merc = BF.merc;
   function fmtM(d) { return d === Infinity || d == null ? '–' : d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km'; }
   function fmtA(a) { return Math.round(a).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' m²'; }
 
   // Abruf mit Zeitlimit, damit nichts endlos hängt. sig (optional): bricht ab, sobald z. B. ein neuer Punkt angeklickt wird
-  function fetchT(url, ms, sig) {
-    var ac = window.AbortController ? new AbortController() : null;
-    if (sig && sig.aborted) return Promise.reject(abortErr());
-    var t = ac ? setTimeout(function () { ac.abort(); }, ms || 15000) : null;
-    var onAbort = function () { if (ac) ac.abort(); };
-    if (sig && ac) sig.addEventListener('abort', onAbort);
-    var end = function () { if (t) clearTimeout(t); if (sig && ac) sig.removeEventListener('abort', onAbort); };
-    return fetch(url, ac ? { signal: ac.signal } : {}).then(function (r) { end(); return r; }, function (e) { end(); throw e; });
-  }
   function abortErr() { var e = new Error('abgebrochen'); e.name = 'AbortError'; return e; }
-  function isAbort(e) { return !!e && e.name === 'AbortError'; }
+  // Vorgang mit Zeitlimit: run bekommt ein Abbruch-Signal. Das Limit gilt, bis alles da ist, nicht nur bis zur ersten Antwort
+  function timed(ms, sig, run) {
+    if (sig && sig.aborted) return Promise.reject(abortErr());
+    var ac = window.AbortController ? new AbortController() : null;
+    return new Promise(function (res, rej) {
+      var stop = function (err) { if (ac) ac.abort(); rej(err); };
+      var t = setTimeout(function () { stop(new Error('Zeitlimit von ' + ms / 1000 + ' s überschritten')); }, ms);
+      var onAbort = function () { stop(abortErr()); };
+      if (sig) sig.addEventListener('abort', onAbort);
+      var end = function () { clearTimeout(t); if (sig) sig.removeEventListener('abort', onAbort); };
+      run(ac ? ac.signal : undefined).then(function (v) { end(); res(v); }, function (e) { end(); rej(e); });
+    });
+  }
+  function fetchT(url, ms, sig) {
+    return timed(ms, sig, function (signal) {
+      return fetch(url, { signal: signal }).then(function (r) {
+        return r.arrayBuffer().then(function (buf) { return new Response(buf.byteLength ? buf : null, { status: r.status, statusText: r.statusText, headers: r.headers }); });
+      });
+    });
+  }
   // Warten, das bei Abbruch sofort endet
   function sleep(ms, sig) {
     return new Promise(function (res, rej) {
@@ -1864,9 +1904,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // WMS-Bild holen und als Pixel lesen: so lässt sich prüfen, ob an einer Stelle etwas gezeichnet ist
   function wmsPixels(base, layer, bbox, w, h, sig) {
-    var url = base + '?service=WMS&version=1.3.0&request=GetMap&layers=' + encodeURIComponent(layer) +
-      '&styles=&format=image%2Fpng&transparent=true&crs=EPSG%3A3857&width=' + w + '&height=' + h + '&bbox=' + bbox.join(',');
-    return fetchT(url, 20000, sig).then(function (r) { if (!r.ok) throw new Error('WMS ' + r.status); return r.blob(); })
+    return fetchT(BF.wmsMap(base, layer, w, h, bbox), 20000, sig).then(function (r) { if (!r.ok) throw new Error('WMS ' + r.status); return r.blob(); })
       .then(function (b) { return createImageBitmap(b); })
       .then(function (bmp) {
         var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
@@ -1895,7 +1933,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ]).then(function (res) {
       OSM.tpl = res[0].tiles[0]; OSM.VT = res[1].VT; OSM.Pbf = res[1].Pbf;
     });
-    OSM.ready.catch(function () { OSM.ready = null; });
+    OSM.ready.catch(function (e) { logErr('OpenFreeMap', e); OSM.ready = null; });
     return OSM.ready;
   }
   function osmTile(z, x, y, sig) {
@@ -1905,8 +1943,6 @@ document.addEventListener('DOMContentLoaded', function () {
         .then(function (buf) { return buf ? new OSM.VT(new OSM.Pbf(buf)) : null; });
     });
   }
-  function lon2x(lng, z) { return Math.floor((lng + 180) / 360 * Math.pow(2, z)); }
-  function lat2y(lat, z) { var r = lat * RAD; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * Math.pow(2, z)); }
   // Rechteck [West, Süd, Ost, Nord] um m Meter vergrößern
   function grow(bb, m) { var dLat = m / 110574, dLng = m / (111320 * Math.cos((bb[1] + bb[3]) / 2 * RAD)); return [bb[0] - dLng, bb[1] - dLat, bb[2] + dLng, bb[3] + dLat]; }
   function osmCollect(bb, z, layerName, keep, sig) {
@@ -1943,18 +1979,14 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     return best;
   }
+  var polyBox = new WeakMap(); // Umrandung je Fläche, einmal berechnet
   // Kürzester Abstand in Metern von einem Punkt zu Flächen (0 = liegt darin)
   function distToPolys(pt, feats) {
     var best = Infinity, kx = 111320 * Math.cos(pt[1] * RAD), ky = 110574;
     for (var k = 0; k < feats.length; k++) {
       var g = feats[k].geometry;
       if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') continue;
-      if (!feats[k]._bb) {
-        var bb = [Infinity, Infinity, -Infinity, -Infinity];
-        polys(g).forEach(function (poly) { poly[0].forEach(function (v) { if (v[0] < bb[0]) bb[0] = v[0]; if (v[1] < bb[1]) bb[1] = v[1]; if (v[0] > bb[2]) bb[2] = v[0]; if (v[1] > bb[3]) bb[3] = v[1]; }); });
-        feats[k]._bb = bb;
-      }
-      var b = feats[k]._bb;
+      var b = polyBox.get(g); if (!b) { b = gBox(g); polyBox.set(g, b); }
       var ddx = Math.max(b[0] - pt[0], 0, pt[0] - b[2]) * kx, ddy = Math.max(b[1] - pt[1], 0, pt[1] - b[3]) * ky;
       if (Math.sqrt(ddx * ddx + ddy * ddy) >= best) continue;
       if (inPoly(pt, g)) return 0;
@@ -1978,107 +2010,11 @@ document.addEventListener('DOMContentLoaded', function () {
   var VT_LIB = null;
   function vtLib() {
     if (!VT_LIB) {
-      VT_LIB = Promise.all([import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.4/+esm'), import('https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm')])
+      VT_LIB = timed(20000, null, function () { return Promise.all([import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.4/+esm'), import('https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm')]); })
         .then(function (r) { return { VT: r[0].VectorTile, Pbf: r[1].default || r[1].Pbf }; });
-      VT_LIB.catch(function () { VT_LIB = null; });
+      VT_LIB.catch(function (e) { logErr('Kachel-Leser', e); VT_LIB = null; });
     }
     return VT_LIB;
-  }
-  // ---------- Ganze Flächen statt Kachelstücke ----------
-  // Vektorkacheln enthalten jede Fläche nur bis knapp über den Kachelrand hinaus. Wer über den Rand reicht, liegt also in
-  // mehreren Stücken vor, die sich überlappen. Hier werden alle Stücke gesammelt und jedes genau am Kachelrand beschnitten:
-  // Flächen lassen sich dann addieren, und die Schnittkanten fallen aus dem Umriss heraus.
-  function tileBox(x, y, z) {
-    var n = Math.pow(2, z), lat = function (v) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * v / n))) / RAD; };
-    return [x / n * 360 - 180, lat(y + 1), (x + 1) / n * 360 - 180, lat(y)];
-  }
-  // Ring auf ein Rechteck beschneiden (Sutherland-Hodgman)
-  function cutRing(ring, bb) {
-    var out = ring.slice(0, -1);
-    [[0, bb[0], 1], [0, bb[2], -1], [1, bb[1], 1], [1, bb[3], -1]].forEach(function (e) {
-      var k = e[0], v = e[1], inside = function (p) { return (p[k] - v) * e[2] >= 0; }, src = out; out = [];
-      src.forEach(function (p, i) {
-        var q = src[(i + src.length - 1) % src.length], a = inside(q), b = inside(p);
-        if (a !== b) { var t = (v - q[k]) / (p[k] - q[k]), c = [q[0] + t * (p[0] - q[0]), q[1] + t * (p[1] - q[1])]; c[k] = v; out.push(c); }
-        if (b) out.push(p);
-      });
-    });
-    if (out.length < 3) return null;
-    out.push(out[0]); return out;
-  }
-  // Teile der Ringlinie, die im Rechteck liegen
-  function cutLines(ring, bb) {
-    var out = [], cur = null;
-    for (var i = 1; i < ring.length; i++) {
-      var a = ring[i - 1], b = ring[i], dx = b[0] - a[0], dy = b[1] - a[1], t0 = 0, t1 = 1, ok = true;
-      [[-dx, a[0] - bb[0]], [dx, bb[2] - a[0]], [-dy, a[1] - bb[1]], [dy, bb[3] - a[1]]].forEach(function (e) {
-        if (!e[0]) { if (e[1] < 0) ok = false; return; }
-        var t = e[1] / e[0]; if (e[0] < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
-      });
-      if (!ok || t0 >= t1) { cur = null; continue; }
-      if (!cur || t0 > 0) { cur = [[a[0] + t0 * dx, a[1] + t0 * dy]]; out.push(cur); }
-      cur.push([a[0] + t1 * dx, a[1] + t1 * dy]);
-      if (t1 < 1) cur = null;
-    }
-    return out;
-  }
-  // o.tiles: Startkacheln [[x, y]] · o.key(f): Kennung der Fläche oder null · o.max: höchste Kachelzahl
-  // o.view (optional): nur Flächen, die dieses Rechteck berühren, werden über die Startkacheln hinaus verfolgt
-  // o.onMiss (optional): wird gerufen, wenn einzelne Startkacheln fehlen; fehlen alle, schlägt der Abruf fehl
-  // Ergebnis je Kennung: { props, area, c, lines, open }; open = es fehlen noch Stücke
-  function wholeFlaechen(o) {
-    var got = {}, asked = {}, bad = {}, n = 0;
-    var round = function (tiles, first) {
-      return Promise.all(tiles.map(function (t) {
-        asked[t[0] + '/' + t[1]] = 1; n++;
-        return o.load(o.z, t[0], t[1], o.sig).then(function (vt) { return { t: t, vt: vt }; }, function (e) { if (isAbort(e)) throw e; return { t: t, bad: true }; });
-      })).then(function (res) {
-        var next = {};
-        res.forEach(function (r) { if (r.bad) bad[r.t[0] + '/' + r.t[1]] = 1; });
-        var fehlt = res.filter(function (r) { return r.bad; }).length;
-        if (first && fehlt) { if (fehlt === res.length) throw new Error('keine Kachel abrufbar'); if (o.onMiss) o.onMiss(); }
-        res.forEach(function (r) {
-          var L = r.vt && r.vt.layers[o.layer], x = r.t[0], y = r.t[1], box = tileBox(x, y, o.z); if (!L) return;
-          for (var i = 0; i < L.length; i++) {
-            var f = L.feature(i), k = o.key(f); if (k == null || (!first && !got[k])) continue;
-            var g = got[k] || (got[k] = { props: f.properties, parts: [], lines: [], wait: {}, bb: [180, 90, -180, -90] });
-            var geo = f.toGeoJSON(x, y, o.z).geometry, b = gBox(geo), e = f.bbox(), X = L.extent;
-            g.bb = [Math.min(g.bb[0], b[0]), Math.min(g.bb[1], b[1]), Math.max(g.bb[2], b[2]), Math.max(g.bb[3], b[3])];
-            polys(geo).forEach(function (p) {
-              var cut = cutRing(p[0], box); if (cut) g.parts.push([cut].concat(p.slice(1).map(function (h) { return cutRing(h, box); }).filter(Boolean)));
-              p.forEach(function (h) { g.lines = g.lines.concat(cutLines(h, box)); });
-            });
-            if (e[0] < 0) g.wait[(x - 1) + '/' + y] = [x - 1, y];
-            if (e[1] < 0) g.wait[x + '/' + (y - 1)] = [x, y - 1];
-            if (e[2] > X) g.wait[(x + 1) + '/' + y] = [x + 1, y];
-            if (e[3] > X) g.wait[x + '/' + (y + 1)] = [x, y + 1];
-          }
-        });
-        Object.keys(got).forEach(function (k) {
-          var g = got[k], v = o.view, near = !v || !(g.bb[0] > v[2] || g.bb[2] < v[0] || g.bb[1] > v[3] || g.bb[3] < v[1]);
-          Object.keys(g.wait).forEach(function (t) {
-            if (bad[t]) g.open = true;
-            if (asked[t]) { delete g.wait[t]; return; }
-            if (near) next[t] = g.wait[t];
-          });
-        });
-        var list = Object.keys(next).map(function (t) { return next[t]; }).slice(0, Math.max(0, o.max - n));
-        return list.length ? round(list, false) : got;
-      });
-    };
-    return round(o.tiles, true).then(function () {
-      Object.keys(got).forEach(function (k) {
-        var g = got[k], all = areaCentroid({ type: 'MultiPolygon', coordinates: g.parts });
-        if (Object.keys(g.wait).length) g.open = true;
-        g.area = all ? all.area : 0; g.c = all && all.c;
-        // Bei verwinkelten Flächen liegt der Schwerpunkt daneben: dann den des größten Stücks nehmen
-        if (all && !inPoly(all.c, { type: 'MultiPolygon', coordinates: g.parts })) {
-          var best = null; g.parts.forEach(function (p) { var a = areaCentroid({ type: 'Polygon', coordinates: p }); if (a && (!best || a.area > best.area)) best = a; });
-          if (best) g.c = best.c;
-        }
-      });
-      return got;
-    });
   }
   var katTiles = new Lru(80);
   function katTile(z, x, y, sig) {
@@ -2092,7 +2028,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   var AG_ZMAX = 15; // feinste Kacheln des Agraratlas
   function agTile(z, x, y, sig) {
-    return Promise.all([vtLib(), AG_PM.getZxy(z, x, y, sig || undefined)]).then(function (r) { return r[1] ? new r[0].VT(new r[0].Pbf(new Uint8Array(r[1].data))) : null; });
+    return Promise.all([vtLib(), timed(15000, sig, function (signal) { return AG_PM.getZxy(z, x, y, signal); })]).then(function (r) { return r[1] ? new r[0].VT(new r[0].Pbf(new Uint8Array(r[1].data))) : null; });
   }
   // Ganzes Grundstück zur Kennung aus dem Kartenklick; sehr große Grundstücke in gröberen Kacheln
   function gstWhole(id, lng, lat, sig) {
@@ -2138,20 +2074,9 @@ document.addEventListener('DOMContentLoaded', function () {
   function climaAt(lng, lat, sig) {
     var k = (Math.round(lng * 20) / 20) + ',' + (Math.round(lat * 20) / 20);
     return shared(climaCache, k, sig, function (s) {
-      var y1 = new Date().getFullYear() - 1, y0 = y1 - 9;
+      var y1 = BF.klimaEndjahr(new Date()), y0 = y1 - 9;
       return fetchT('https://archive-api.open-meteo.com/v1/archive?latitude=' + lat.toFixed(3) + '&longitude=' + lng.toFixed(3) + '&start_date=' + y0 + '-01-01&end_date=' + y1 + '-12-31&daily=shortwave_radiation_sum,precipitation_sum,temperature_2m_min,temperature_2m_mean&timezone=Europe%2FVienna', 25000, s).then(json).then(function (j) {
-        var d = j && j.daily; if (!d || !d.time || !d.time.length) throw new Error('keine Klimadaten');
-        var n = 0, rad = 0, pr = 0, tm = 0, frost = 0, last = {}, summer = {};
-        d.time.forEach(function (t, i) {
-          var mn = d.temperature_2m_min[i];
-          if (d.shortwave_radiation_sum[i] != null) rad += d.shortwave_radiation_sum[i];
-          if (d.precipitation_sum[i] != null) pr += d.precipitation_sum[i];
-          if (d.temperature_2m_mean[i] != null) { tm += d.temperature_2m_mean[i]; n++; }
-          if (mn != null && mn < 0) { frost++; var md = t.slice(5); if (md < '07-01') last[t.slice(0, 4)] = md; if (md >= '06-15' && md < '09-01') summer[t.slice(0, 4)] = 1; }
-        });
-        var yrs = (y1 - y0 + 1), lf = Object.keys(last).map(function (y) { return last[y]; }).sort();
-        return { y0: y0, y1: y1, kwh: rad / 3.6 / yrs, mm: pr / yrs, temp: n ? tm / n : null, frost: frost / yrs,
-          lastMed: lf.length ? lf[Math.floor(lf.length / 2)] : '', lastMax: lf.length ? lf[lf.length - 1] : '', summer: Object.keys(summer).length, elev: j.elevation };
+        return BF.klimaMittel(j && j.daily, y0, y1);
       });
     });
   }
@@ -2172,7 +2097,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return Promise.all(cand.map(function (p) {
         var url = GW_WMS + '?service=WMS&version=1.3.0&request=GetFeatureInfo&layers=' + GW_LAYER + '&query_layers=' + GW_LAYER + '&styles=&crs=EPSG:3857&bbox=' + bb.join(',') +
           '&width=' + W + '&height=' + W + '&i=' + Math.round(p.x) + '&j=' + Math.round(p.y) + '&info_format=application%2Fjson&feature_count=10&buffer=8';
-        return fetchT(url, 20000, sig).then(json).then(function (j) { return j.features || []; }).catch(function () { return null; });
+        return fetchT(url, 20000, sig).then(json).then(function (j) { return j.features || []; }).catch(orElse('Grundwasser-Messstelle', null));
       })).then(function (parts) {
         if (sig && sig.aborted) throw abortErr();
         var best = null, ok = parts.filter(Boolean);
@@ -2241,7 +2166,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var s = $('iv-select'), prev = prevIvLayer(), nowLbl = s.selectedOptions[0] ? s.selectedOptions[0].textContent : '';
       return Promise.all([
         wmsHit(IV_WMS, s.value, lng, lat, sig),
-        prev ? wmsHit(IV_WMS, prev.value, lng, lat, sig).catch(function () { return null; }) : null
+        prev ? wmsHit(IV_WMS, prev.value, lng, lat, sig).catch(orElse('INVEKOS ' + prev.label, null)) : null
       ]).then(function (v) { return BF.ivText({ now: v[0], prev: v[1] }, nowLbl, prev ? prev.label : ''); });
     });
   }
@@ -2309,8 +2234,8 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
   function wdGemeindeLoad(gkz, sig) {
-    var q = 'SELECT ?g ?gLabel ?web ?email ?phone ?mayorLabel ?start ?bezLabel ?bezweb WHERE { ?g wdt:P964 "' + String(gkz).replace(/\D/g, '') + '" . ' +
-      'OPTIONAL { ?g wdt:P856 ?web } OPTIONAL { ?g wdt:P968 ?email } OPTIONAL { ?g wdt:P1329 ?phone } ' +
+    var q = 'SELECT ?g ?gLabel ?web ?email ?mayorLabel ?start ?bezLabel ?bezweb WHERE { ?g wdt:P964 "' + String(gkz).replace(/\D/g, '') + '" . ' +
+      'OPTIONAL { ?g wdt:P856 ?web } OPTIONAL { ?g wdt:P968 ?email } ' +
       'OPTIONAL { ?g p:P6 ?st . ?st ps:P6 ?mayor . OPTIONAL { ?st pq:P580 ?start } FILTER NOT EXISTS { ?st pq:P582 ?end } } ' +
       'OPTIONAL { ?g wdt:P131 ?bez . ?bez wdt:P31 wd:Q871419 . OPTIONAL { ?bez wdt:P856 ?bezweb } } ' +
       'SERVICE wikibase:label { bd:serviceParam wikibase:language "de,en". } }';
@@ -2319,8 +2244,8 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!b.length) return null;
       b.sort(function (x, y) { return v(y, 'start') < v(x, 'start') ? -1 : 1; });
       var r = b[0];
-      return { name: v(r, 'gLabel'), web: v(r, 'web'), email: v(r, 'email').replace(/^mailto:/, ''), phone: v(r, 'phone'),
-        mayor: /^Q\d+$/.test(v(r, 'mayorLabel')) ? '' : v(r, 'mayorLabel'), since: v(r, 'start').slice(0, 4), bez: v(r, 'bezLabel'), bezweb: v(r, 'bezweb'), qid: v(r, 'g').split('/').pop() };
+      return { name: v(r, 'gLabel'), web: v(r, 'web'), email: v(r, 'email').replace(/^mailto:/, ''),
+        mayor: /^Q\d+$/.test(v(r, 'mayorLabel')) ? '' : v(r, 'mayorLabel'), since: v(r, 'start').slice(0, 4), bez: v(r, 'bezLabel'), bezweb: v(r, 'bezweb') };
     });
   }
   function townhall(name, lng, lat, sig) {
@@ -2351,255 +2276,287 @@ document.addEventListener('DOMContentLoaded', function () {
     };
   }
   // Wiener Bezirk aus der Postleitzahl der Adresse (1210 = 21. Bezirk); die Gemeindekennziffer gilt für ganz Wien
-  function wienBez() { var m = /\b1(\d\d)0\b/.exec((cur && cur.adresse) || ''); return m && +m[1] >= 1 && +m[1] <= 23 ? +m[1] + '. Bezirk' : ''; }
+  function wienBez(d) { var m = /\b1(\d\d)0\b/.exec(d.adresse || ''); return m && +m[1] >= 1 && +m[1] <= 23 ? +m[1] + '. Bezirk' : ''; }
   function telHref(p) { return 'tel:' + String(p).replace(/[^\d+]/g, ''); }
-  function webHref(u) { return safeUrl(u); }
 
   // Einmal wiederholen, wenn ein Server kurz hakt
   function retry(fn, sig) { return fn().catch(function (e) { if (isAbort(e) || (sig && sig.aborted)) throw e; return sleep(1200, sig).then(fn); }); }
 
+  // ---------- Punkt: alles zur angeklickten Stelle ----------
   // Ein Abbruch-Signal je angeklicktem Punkt: Beim nächsten Klick werden alle offenen Abrufe des alten Punkts gestoppt
   var ptAC = null;
-  function showPoint(e, opt) {
-    opt = opt || {};
-    var lat = e.lngLat.lat.toFixed(6), lng = e.lngLat.lng.toFixed(6);
-    var token = ++curToken;
+  // p = { d: Angaben zum Punkt (auch in cur), pos: [Länge, Breite], point: Bildpunkt, sig, sel: Markierung, tbl: Tabelle, isCurrent, late, section }
+  function ptStart(e) {
+    var token = ++curToken, tbl = $('pt-table');
     if (ptAC) ptAC.abort();
     ptAC = window.AbortController ? new AbortController() : null;
-    var sig = ptAC ? ptAC.signal : null;
-    cur = { lat: Number(lat), lng: Number(lng), gnr: '', ez: '', kgnr: '', kg: '', gemeinde: '', gkz: '', nutzung: '', kultur: '', bio: '', widmung: '', adresse: '', adresseNah: false };
+    cur = { lat: Number(e.lngLat.lat.toFixed(6)), lng: Number(e.lngLat.lng.toFixed(6)), gnr: '', ez: '', kgnr: '', kg: '', gemeinde: '', gkz: '', nutzung: '', kultur: '', bio: '', widmung: '', adresse: '', adresseNah: false };
     $('ins-form').hidden = true; insFormMode(null);
     $('letter-box').hidden = true; letterAuto = '';
     marker.setLngLat(e.lngLat).addTo(map);
-    var tbl = $('pt-table'); tbl.textContent = '';
-    // Nachgeladene Angaben: Zeile mit "…", die sich füllt, sobald die Antwort da ist
-    var late = function (label, promise, fmt, box) {
-      var tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td');
-      a.textContent = label; b.textContent = '…'; tr.appendChild(a); tr.appendChild(b); (box || tbl).appendChild(tr);
-      promise.then(function (v) { if (token === curToken) { setCell(b, fmt(v)); refreshLetter(); } }, function () { if (token === curToken) b.textContent = 'nicht abrufbar'; });
+    tbl.textContent = '';
+    var p = { d: cur, pos: [cur.lng, cur.lat], point: e.point, sig: ptAC ? ptAC.signal : null, sel: { type: 'FeatureCollection', features: [] }, tbl: tbl, isCurrent: function () { return token === curToken; } };
+    p.late = function (label, promise, fmt, box) { ptLate(p, label, promise, fmt, box || tbl); };
+    p.section = function (key, title, build) { ptSection(tbl, key, title, build); };
+    return p;
+  }
+  // Nachgeladene Angabe: Zeile mit "…", die sich füllt, sobald die Antwort da ist
+  function ptLate(p, label, promise, fmt, box) {
+    var tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td');
+    a.textContent = label; b.textContent = '…'; tr.appendChild(a); tr.appendChild(b); box.appendChild(tr);
+    promise.then(function (v) {
+      // Ist der Punkt gemerkt, zählt die Antwort auch dann noch, wenn schon ein anderer offen ist
+      if (!p.isCurrent() && !p.d.savedKey) return;
+      var text = fmt(v);
+      merkNachtrag(p.d);
+      if (p.isCurrent()) { setCell(b, text); refreshLetter(); }
+    }).catch(function (e) { logErr(label, e); if (p.isCurrent()) b.textContent = 'nicht abrufbar'; });
+  }
+  // Aufwendige Blöcke laden erst beim Aufklappen; offen gelassene Blöcke öffnen sich beim nächsten Punkt von selbst
+  function ptSection(tbl, key, title, build) {
+    var head = document.createElement('tbody'), body = document.createElement('tbody');
+    var tr = document.createElement('tr'), th = document.createElement('th'), btn = document.createElement('button');
+    var t = document.createElement('span'), hint = document.createElement('span');
+    tr.className = 'kvh'; th.colSpan = 2; btn.type = 'button'; btn.className = 'sec'; t.className = 'sec-t'; hint.className = 'sec-hint';
+    t.textContent = title; btn.appendChild(t); btn.appendChild(hint); th.appendChild(btn); tr.appendChild(th); head.appendChild(tr);
+    tbl.appendChild(head); tbl.appendChild(body);
+    var built = false;
+    var set = function (open) {
+      if (open && !built) { built = true; build(body); }
+      body.hidden = !open; tr.dataset.loaded = built ? '1' : '0';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      hint.textContent = open ? '' : built ? 'aufklappen' : 'antippen zum Laden';
     };
-    addRow(tbl, 'Koordinaten', lat + ', ' + lng);
-    if (opt.adresse) { cur.adresse = opt.adresse; addRow(tbl, 'Adresse', opt.adresse); }
-    else {
-      late('Adresse', reverseAdr(cur.lng, cur.lat, sig), function (v) {
-        if (!v) return 'keine gefunden';
-        cur.adresse = v.text; cur.adresseNah = v.d > 25 || !v.nr;
-        return v.text + (v.d > 25 ? ' (nächste Adresse, ' + fmtM(v.d) + ' entfernt)' : !v.nr ? ' (ohne Hausnummer)' : '');
-      });
-    }
-    var sel = { type: 'FeatureCollection', features: [] };
-    var kgAll = map.queryRenderedFeatures(e.point, { layers: ['kg-hit'] })[0];
-    if (kgAll && kgAll.properties && kgAll.properties.gkz) cur.gkz = String(kgAll.properties.gkz);
-    var pgAll = map.queryRenderedFeatures(e.point, { layers: ['pg-hit'] })[0];
-    if (pgAll && pgAll.properties && pgAll.properties.pg) cur.gemeinde = String(pgAll.properties.pg);
-    // Eingetragenes Inserat an dieser Stelle
-    var insHit = map.queryRenderedFeatures(e.point, { layers: ['ins-pt'] })[0], insObj = null;
-    if (insHit) { insObj = insFind(insHit.properties.id); if (insObj) { addRow(tbl, 'Inserat', [insObj.kind, insObj.title, insObj.price].filter(Boolean).join(' · ')); if (insObj.note) addRow(tbl, 'Notiz zum Inserat', insObj.note); } }
-    if (map.getZoom() >= 14) {
-      var one = function (layer) { var f = map.queryRenderedFeatures(e.point, { layers: [layer] })[0]; return f || null; };
-      var setGst = function (p, kgp) { cur.gnr = String(p.gnr || ''); cur.ez = String(p.ez || ''); cur.kgnr = String(p.kgez || p.kg || ''); cur.kg = kgp && kgp.kg ? String(kgp.kg) : ''; };
-      var g = one('gst-hit'), kg = one('kg-hit'), pg = one('pg-hit'), n = one('nfl-hit');
-      if (g) {
-        var gp = g.properties || {};
-        // Sofort das Stück aus der angeklickten Kachel zeigen, gleich danach das ganze Grundstück
-        var gSel = { type: 'Feature', geometry: g.geometry, properties: {} }; sel.features.push(gSel);
-        var gNote = function () { if (token !== curToken) return; addRow(tbl, 'Umriss', 'unvollständig, nicht alle Teile des Grundstücks waren abrufbar'); tbl.insertBefore(tbl.lastChild, gRow.nextSibling); };
-        gstWhole(g.id, cur.lng, cur.lat, sig).then(function (w) {
-          if (!w || !w.lines.length) { gNote(); return; }
-          gSel.geometry = { type: 'MultiLineString', coordinates: w.lines };
-          if (selNow === sel) setSel(sel);
-          if (w.open) gNote();
-        }).catch(function (err) { if (!isAbort(err)) gNote(); });
-        setGst(gp, kg && kg.properties);
-        addRow(tbl, 'Grundstücksnummer', String(gp.gnr || '?')); var gRow = tbl.lastChild;
-        addRow(tbl, 'Einlagezahl (EZ)', String(gp.ez || '?'));
-        addRow(tbl, 'Katastralgemeinde', (kg && kg.properties.kg ? kg.properties.kg + ' ' : '') + '(' + String(gp.kg || '?') + ')');
-        if (gp.kgez && gp.kgez !== gp.kg) addRow(tbl, 'Grundbuch geführt in KG', String(gp.kgez));
-        if (gp.rstatus) addRow(tbl, 'Grenzen', gp.rstatus === 'G' ? 'Grenzkataster (rechtsverbindlich vermessen)' : 'Grundsteuerkataster (nicht verbindlich)');
-      } else {
-        late('Grundstück', tileAt(katTile, 16, ['gst', 'kg'], cur.lng, cur.lat, sig), function (v) {
-          if (!v[0]) return 'keine Daten an diesem Punkt';
-          setGst(v[0], v[1]);
-          return 'Nr. ' + (cur.gnr || '?') + ', EZ ' + (cur.ez || '?') + ', KG ' + (cur.kg ? cur.kg + ' ' : '') + '(' + (cur.kgnr || '?') + ')';
-        });
-      }
-      if (pg && pg.properties.pg) { cur.gemeinde = String(pg.properties.pg); addRow(tbl, 'Gemeinde', cur.gemeinde); }
-      if (kg && kg.properties.bl) addRow(tbl, 'Bundesland', String(kg.properties.bl));
-      if (n && n.properties) {
-        var code = Number(n.properties.ns);
-        cur.nutzung = NS_NAME[code] || ('Code ' + n.properties.ns);
-        addRow(tbl, 'Nutzung laut Kataster', cur.nutzung);
-      }
-    } else { addRow(tbl, 'Grundstück', 'erst ab Zoom 14 abfragbar'); }
-    if (HAS_AG && map.getZoom() >= 12) {
-      var q1 = function (layer) { return map.getLayer(layer) ? map.queryRenderedFeatures(e.point, { layers: [layer] })[0] : null; };
-      var sg = q1('ag-schlag-hit'), bio = q1('ag-bio-hit'), nat = q1('ag-natura-hit');
-      var kulturTxt = function (p, isBio) {
-        var ha = Number(p.sl_flaeche_brutto_ha);
-        cur.kultur = String(p.snar_bezeichnung || ''); cur.bio = isBio ? 'ja' : 'nein';
-        return cur.kultur + (isFinite(ha) ? ' · ' + ha.toFixed(2).replace('.', ',') + ' ha' : '');
-      };
-      var naturaTxt = function (p) { return !p ? 'nein' : p.gebietsart === 'FFH' ? 'ja, FFH-Gebiet' : 'ja, Vogelschutzgebiet'; };
-      if (sg) {
-        addRow(tbl, 'Kultur laut Förderantrag', kulturTxt(sg.properties, bio));
-        addRow(tbl, 'Biologisch bewirtschaftet', bio ? 'ja (ÖPUL Bio' + agJahr(bio, sg) + ')' : 'nein');
-        addRow(tbl, 'Natura 2000', naturaTxt(nat && nat.properties));
-      } else {
-        var ag = tileAt(agTile, Math.min(AG_ZMAX, Math.floor(map.getZoom())), ['invekos_schlaege_polygon', 'invekos_schlaege_bio_polygon', 'natura2000'], cur.lng, cur.lat, sig);
-        late('Kultur laut Förderantrag', ag, function (v) { return v[0] ? kulturTxt(v[0], v[1]) + ' · Bio: ' + cur.bio : 'kein gemeldeter Schlag'; });
-        late('Natura 2000', ag, function (v) { return naturaTxt(v[2]); });
-      }
-    }
-    var wr = wienRows(e.point);
-    wr.rows.forEach(function (r) { addRow(tbl, r[0], r[1]); });
-    // Sofort nachgeladen, weil für die Entscheidung wichtig: INVEKOS, Hochwasser, Widmung in Wien
-    var pt = [cur.lng, cur.lat];
-    late('INVEKOS gemeldet', ivAt(cur.lng, cur.lat, sig), String);
-    late('Im HQ100-Bereich', wmsHit(HQ_WMS, HQ_LAYER, cur.lng, cur.lat, sig), function (v) { return v ? 'ja, Überflutungsfläche' : 'nein'; });
-    if (cur.lng > 16.17 && cur.lng < 16.59 && cur.lat > 48.11 && cur.lat < 48.33) {
-      late('Widmung Wien (vereinfacht)', retry(function () { return widmungAt(cur.lng, cur.lat, sig); }, sig), function (v) { cur.widmung = v; return v || 'keine Widmungsfläche: meist Straße oder Gewässer, sonst außerhalb Wiens'; });
-    }
-    // Aufwendige Blöcke laden erst beim Aufklappen; offen gelassene Blöcke öffnen sich beim nächsten Punkt von selbst
-    var section = function (key, title, build) {
-      var head = document.createElement('tbody'), body = document.createElement('tbody');
-      var tr = document.createElement('tr'), th = document.createElement('th'), btn = document.createElement('button');
-      var t = document.createElement('span'), hint = document.createElement('span');
-      tr.className = 'kvh'; th.colSpan = 2; btn.type = 'button'; btn.className = 'sec'; t.className = 'sec-t'; hint.className = 'sec-hint';
-      t.textContent = title; btn.appendChild(t); btn.appendChild(hint); th.appendChild(btn); tr.appendChild(th); head.appendChild(tr);
-      tbl.appendChild(head); tbl.appendChild(body);
-      var built = false;
-      var set = function (open) {
-        if (open && !built) { built = true; build(body); }
-        body.hidden = !open; tr.dataset.loaded = built ? '1' : '0';
-        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        hint.textContent = open ? '' : built ? 'aufklappen' : 'antippen zum Laden';
-      };
-      btn.addEventListener('click', function () {
-        var open = body.hidden; set(open);
-        try { localStorage.setItem('brach-sec-' + key, open ? 'auf' : 'zu'); } catch (e) {}
-      });
-      var saved = null; try { saved = localStorage.getItem('brach-sec-' + key); } catch (e) {}
-      set(saved === 'auf');
+    btn.addEventListener('click', function () {
+      var open = body.hidden; set(open);
+      try { localStorage.setItem('brach-sec-' + key, open ? 'auf' : 'zu'); } catch (e) {}
+    });
+    var saved = null; try { saved = localStorage.getItem('brach-sec-' + key); } catch (e) {}
+    set(saved === 'auf');
+  }
+  function hitAt(point, layer) { return map.getLayer(layer) ? map.queryRenderedFeatures(point, { layers: [layer] })[0] || null : null; }
+  function propsOf(f) { return (f && f.properties) || {}; }
+  function ptAdresse(p, known) {
+    var d = p.d;
+    if (known) { d.adresse = known; addRow(p.tbl, 'Adresse', known); return; }
+    p.late('Adresse', reverseAdr(d.lng, d.lat, p.sig), function (v) {
+      if (!v) return 'keine gefunden';
+      d.adresse = v.text; d.adresseNah = v.d > 25 || !v.nr;
+      return v.text + (v.d > 25 ? ' (nächste Adresse, ' + fmtM(v.d) + ' entfernt)' : !v.nr ? ' (ohne Hausnummer)' : '');
+    });
+  }
+  // Eingetragenes Inserat an dieser Stelle; liefert es zurück oder null
+  function ptInserat(p) {
+    var o = insFind(propsOf(hitAt(p.point, 'ins-pt')).id); if (!o) return null;
+    addRow(p.tbl, 'Inserat', [o.kind, o.title, o.price].filter(Boolean).join(' · '));
+    if (o.note) addRow(p.tbl, 'Notiz zum Inserat', o.note);
+    return o;
+  }
+  function setGst(d, gp, kgName) { d.gnr = String(gp.gnr || ''); d.ez = String(gp.ez || ''); d.kgnr = String(gp.kgez || gp.kg || ''); d.kg = String(kgName || ''); }
+  function ptKataster(p) {
+    var d = p.d, kg = propsOf(hitAt(p.point, 'kg-hit')), pg = propsOf(hitAt(p.point, 'pg-hit'));
+    if (kg.gkz) d.gkz = String(kg.gkz);
+    if (pg.pg) d.gemeinde = String(pg.pg);
+    if (map.getZoom() < 14) { addRow(p.tbl, 'Grundstück', 'erst ab Zoom 14 abfragbar'); return; }
+    var g = hitAt(p.point, 'gst-hit'), ns = propsOf(hitAt(p.point, 'nfl-hit')).ns;
+    if (g) ptGrundstueck(p, g, kg); else ptGrundstueckSuchen(p);
+    if (d.gemeinde) addRow(p.tbl, 'Gemeinde', d.gemeinde);
+    if (kg.bl) addRow(p.tbl, 'Bundesland', String(kg.bl));
+    if (ns != null) { d.nutzung = NS_NAME[Number(ns)] || ('Code ' + ns); addRow(p.tbl, 'Nutzung laut Kataster', d.nutzung); }
+  }
+  function ptGrundstueck(p, g, kg) {
+    var gp = propsOf(g), tbl = p.tbl;
+    setGst(p.d, gp, kg.kg);
+    addRow(tbl, 'Grundstücksnummer', String(gp.gnr || '?')); var gRow = tbl.lastChild;
+    addRow(tbl, 'Einlagezahl (EZ)', String(gp.ez || '?'));
+    addRow(tbl, 'Katastralgemeinde', (kg.kg ? kg.kg + ' ' : '') + '(' + String(gp.kg || '?') + ')');
+    if (gp.kgez && gp.kgez !== gp.kg) addRow(tbl, 'Grundbuch geführt in KG', String(gp.kgez));
+    if (gp.rstatus) addRow(tbl, 'Grenzen', gp.rstatus === 'G' ? 'Grenzkataster (rechtsverbindlich vermessen)' : 'Grundsteuerkataster (nicht verbindlich)');
+    // Sofort das Stück aus der angeklickten Kachel zeigen, gleich danach das ganze Grundstück
+    var gSel = { type: 'Feature', geometry: g.geometry, properties: {} }; p.sel.features.push(gSel);
+    var gNote = function () { if (!p.isCurrent()) return; addRow(tbl, 'Umriss', 'unvollständig, nicht alle Teile des Grundstücks waren abrufbar'); tbl.insertBefore(tbl.lastChild, gRow.nextSibling); };
+    gstWhole(g.id, p.d.lng, p.d.lat, p.sig).then(function (w) {
+      if (!w || !w.lines.length) { gNote(); return; }
+      gSel.geometry = { type: 'MultiLineString', coordinates: w.lines };
+      if (selNow === p.sel) setSel(p.sel);
+      if (w.open) gNote();
+    }).catch(function (err) { logErr('Umriss', err); if (!isAbort(err)) gNote(); });
+  }
+  // Die Karte zeigt hier kein Grundstück: an der Quelle nachsehen
+  function ptGrundstueckSuchen(p) {
+    var d = p.d;
+    p.late('Grundstück', tileAt(katTile, 16, ['gst', 'kg'], d.lng, d.lat, p.sig), function (v) {
+      if (!v[0]) return 'keine Daten an diesem Punkt';
+      setGst(d, v[0], v[1] && v[1].kg);
+      return 'Nr. ' + (d.gnr || '?') + ', EZ ' + (d.ez || '?') + ', KG ' + (d.kg ? d.kg + ' ' : '') + '(' + (d.kgnr || '?') + ')';
+    });
+  }
+  function ptAgrar(p) {
+    if (!HAS_AG || map.getZoom() < 12) return;
+    var d = p.d, sg = hitAt(p.point, 'ag-schlag-hit'), bio = hitAt(p.point, 'ag-bio-hit'), nat = hitAt(p.point, 'ag-natura-hit');
+    var kulturTxt = function (gp, isBio) {
+      var ha = Number(gp.sl_flaeche_brutto_ha);
+      d.kultur = String(gp.snar_bezeichnung || ''); d.bio = isBio ? 'ja' : 'nein';
+      return d.kultur + (isFinite(ha) ? ' · ' + ha.toFixed(2).replace('.', ',') + ' ha' : '');
     };
-    // Boden, Klima, Grundwasser
-    section('boden', 'Boden, Klima, Wasser', function (box) {
-      var bd = bodenAt(cur.lng, cur.lat, sig);
-      late('Boden (eBOD)', bd, function (v) {
+    var naturaTxt = function (np) { return !np ? 'nein' : np.gebietsart === 'FFH' ? 'ja, FFH-Gebiet' : 'ja, Vogelschutzgebiet'; };
+    if (sg) {
+      addRow(p.tbl, 'Kultur laut Förderantrag', kulturTxt(sg.properties, bio));
+      addRow(p.tbl, 'Biologisch bewirtschaftet', bio ? 'ja (ÖPUL Bio' + agJahr(bio, sg) + ')' : 'nein');
+      addRow(p.tbl, 'Natura 2000', naturaTxt(nat && nat.properties));
+      return;
+    }
+    var ag = tileAt(agTile, Math.min(AG_ZMAX, Math.floor(map.getZoom())), ['invekos_schlaege_polygon', 'invekos_schlaege_bio_polygon', 'natura2000'], d.lng, d.lat, p.sig);
+    p.late('Kultur laut Förderantrag', ag, function (v) { return v[0] ? kulturTxt(v[0], v[1]) + ' · Bio: ' + d.bio : 'kein gemeldeter Schlag'; });
+    p.late('Natura 2000', ag, function (v) { return naturaTxt(v[2]); });
+  }
+  // Sofort nachgeladen, weil für die Entscheidung wichtig: INVEKOS, Hochwasser, Widmung in Wien
+  function ptLage(p) {
+    var d = p.d;
+    p.late('INVEKOS gemeldet', ivAt(d.lng, d.lat, p.sig), String);
+    p.late('Im HQ100-Bereich', wmsHit(HQ_WMS, HQ_LAYER, d.lng, d.lat, p.sig), function (v) { return v ? 'ja, Überflutungsfläche' : 'nein'; });
+    if (d.lng > 16.17 && d.lng < 16.59 && d.lat > 48.11 && d.lat < 48.33) {
+      p.late('Widmung Wien (vereinfacht)', retry(function () { return widmungAt(d.lng, d.lat, p.sig); }, p.sig), function (v) { d.widmung = v; return v || 'keine Widmungsfläche: meist Straße oder Gewässer, sonst außerhalb Wiens'; });
+    }
+  }
+  function ptBoden(p) {
+    var d = p.d;
+    p.section('boden', 'Boden, Klima, Wasser', function (box) {
+      var bd = bodenAt(d.lng, d.lat, p.sig);
+      p.late('Boden (eBOD)', bd, function (v) {
         if (!v || !v.b) return bodenNone(v);
-        var b = v.b; cur.boden = [BODENTYP[b.bodentyp] || b.bodentyp, bodenLbl('bodenart', b.bodenart)].filter(Boolean).join(', ');
-        return cur.boden;
+        var b = v.b; d.boden = [BODENTYP[b.bodentyp] || b.bodentyp, bodenLbl('bodenart', b.bodenart)].filter(Boolean).join(', ');
+        return d.boden;
       }, box);
-      late('Eignung laut Bodenkarte', bd, function (v) {
+      p.late('Eignung laut Bodenkarte', bd, function (v) {
         if (!v || !v.b) return '–';
         var a = bodenLbl('ackerwert', v.b.ackerwert), g = bodenLbl('gruenlandwert', v.b.gruenlandwert);
         return [a ? 'Acker ' + a : '', g ? 'Grünland ' + g : ''].filter(Boolean).join(' · ') || 'nicht bewertet';
       }, box);
-      late('Wasser im Boden', bd, function (v) {
+      p.late('Wasser im Boden', bd, function (v) {
         if (!v || !v.b) return '–';
         return [bodenLbl('wasserverhaeltnisse', v.b.wasserverhaeltnisse), bodenLbl('nutzbare_feldkapazitaet', v.b.nutzbare_feldkapazitaet) ? 'Speicher ' + bodenLbl('nutzbare_feldkapazitaet', v.b.nutzbare_feldkapazitaet) : '', bodenLbl('gruendigkeit', v.b.gruendigkeit)].filter(Boolean).join(' · ');
       }, box);
-      late('Kalk und Säure', bd, function (v) { return v && v.b ? [BODEN_KALK[v.b.kalkgehalt], BODEN_PH[v.b.bodenreaktion]].filter(Boolean).join(' · ') || '–' : '–'; }, box);
-      var cl = climaAt(cur.lng, cur.lat, sig);
-      late('Sonne', cl, function (c) { return rund(c.kwh, 10) + ' kWh/m² Einstrahlung im Jahr (Mittel ' + c.y0 + '–' + c.y1 + ')'; }, box);
-      late('Temperatur und Regen', cl, function (c) { return (c.temp != null ? 'Jahresmittel ' + c.temp.toFixed(1).replace('.', ',') + ' °C · ' : '') + rund(c.mm, 10) + ' mm Niederschlag im Jahr'; }, box);
-      late('Frost', cl, function (c) { return Math.round(c.frost) + ' Frosttage im Jahr' + (c.lastMed ? '; letzter Frost im Frühling meist um den ' + mmdd(c.lastMed) + ', spätestens ' + mmdd(c.lastMax) : '') + (c.summer ? '; Frost auch im Sommer (Mitte Juni bis August) in ' + c.summer + ' von ' + (c.y1 - c.y0 + 1) + ' Jahren' : ''); }, box);
-      late('Grundwasser-Messstelle', gwNear(cur.lng, cur.lat, sig), function (g) {
+      p.late('Kalk und Säure', bd, function (v) { return v && v.b ? [BODEN_KALK[v.b.kalkgehalt], BODEN_PH[v.b.bodenreaktion]].filter(Boolean).join(' · ') || '–' : '–'; }, box);
+      var cl = climaAt(d.lng, d.lat, p.sig);
+      p.late('Sonne', cl, function (c) { return rund(c.kwh, 10) + ' kWh/m² Einstrahlung im Jahr (Mittel ' + c.y0 + '–' + c.y1 + ')'; }, box);
+      p.late('Temperatur und Regen', cl, function (c) { return (c.temp != null ? 'Jahresmittel ' + c.temp.toFixed(1).replace('.', ',') + ' °C · ' : '') + rund(c.mm, 10) + ' mm Niederschlag im Jahr'; }, box);
+      p.late('Frost', cl, function (c) { return Math.round(c.frost) + ' Frosttage im Jahr' + (c.lastMed ? '; letzter Frost im Frühling meist um den ' + mmdd(c.lastMed) + ', spätestens ' + mmdd(c.lastMax) : '') + (c.summer ? '; Frost auch im Sommer (Mitte Juni bis August) in ' + c.summer + ' von ' + (c.y1 - c.y0 + 1) + ' Jahren' : ''); }, box);
+      p.late('Grundwasser-Messstelle', gwNear(d.lng, d.lat, p.sig), function (g) {
         if (!g || g.d > 6000) return 'keine im Umkreis von 6 km';
         var p = g.p;
         return [tx(p.MSTNAM02), fmtM(g.d) + ' entfernt', p.GOKMUA05 ? 'Gelände ' + fmtN(p.GOKMUA05) + ' m ü. A.' : '', tx(p.CODE04) ? 'Grundwasserkörper ' + tx(p.CODE04) : '', tx(p.DATERR07) ? 'misst seit ' + tx(p.DATERR07).slice(-4) : '', p.DATAUF08 ? 'aufgelassen' : '', g.teil ? 'nicht alle Messstellen abrufbar, eine nähere ist möglich' : ''].filter(Boolean).join(' · ');
       }, box);
     });
-    if (cur.gkz) {
-      section('gemeinde', 'Gemeinde und Ämter', function (box) {
-        var bz = bezOf(cur.gkz), gi = bz && bz.wien ? {
-          // Wien: Der Kataster nennt nur die Stadt (90001); den Bezirk liefert die Postleitzahl (1120 → 91201)
-          // Ohne Bezirk nichts aus Wikidata zeigen: 90001 ist die ganze Stadt, dort stünde der Bürgermeister als Bezirksvorstehung
-          wd: reverseAdr(cur.lng, cur.lat, sig).then(function (v) {
-            var bezGkz = BF.wienBezGkz(v && v.plz);
-            return bezGkz ? gemInfo(bezGkz, '', cur.lng, cur.lat, sig).wd : { ohneBezirk: true };
-          }), th: Promise.resolve(null) } : gemInfo(cur.gkz, cur.gemeinde, cur.lng, cur.lat, sig);
-        if (!(bz && bz.wien)) late('Gemeindeamt', gi.th, function (t) {
-          if (!t) return { t: 'nicht in OpenStreetMap gefunden', a: [['Websuche', 'https://www.google.com/search?q=' + encodeURIComponent('Gemeindeamt ' + (cur.gemeinde || '') + ' Öffnungszeiten')]] };
-          return { t: [t.name, t.adr, t.hours ? 'geöffnet ' + t.hours : ''].filter(Boolean).join(' · '), a: [t.phone ? [t.phone, telHref(t.phone)] : null, t.email ? [t.email, 'mailto:' + t.email] : null, t.web && webHref(t.web) ? ['Webseite', webHref(t.web)] : null] };
+  }
+  function ptGemeinde(p) {
+    var d = p.d; if (!d.gkz) return;
+    p.section('gemeinde', 'Gemeinde und Ämter', function (box) {
+      var bz = bezOf(d.gkz), gi = bz && bz.wien ? {
+        // Wien: Der Kataster nennt nur die Stadt (90001); den Bezirk liefert die Postleitzahl (1120 → 91201)
+        // Ohne Bezirk nichts aus Wikidata zeigen: 90001 ist die ganze Stadt, dort stünde der Bürgermeister als Bezirksvorstehung
+        wd: reverseAdr(d.lng, d.lat, p.sig).then(function (v) {
+          var bezGkz = BF.wienBezGkz(v && v.plz);
+          return bezGkz ? gemInfo(bezGkz, '', d.lng, d.lat, p.sig).wd : { ohneBezirk: true };
+        }), th: Promise.resolve(null) } : gemInfo(d.gkz, d.gemeinde, d.lng, d.lat, p.sig);
+      if (!(bz && bz.wien)) p.late('Gemeindeamt', gi.th, function (t) {
+        if (!t) return { t: 'nicht in OpenStreetMap gefunden', a: [['Websuche', 'https://www.google.com/search?q=' + encodeURIComponent('Gemeindeamt ' + (d.gemeinde || '') + ' Öffnungszeiten')]] };
+        return { t: [t.name, t.adr, t.hours ? 'geöffnet ' + t.hours : ''].filter(Boolean).join(' · '), a: [t.phone ? [t.phone, telHref(t.phone)] : null, t.email ? [t.email, 'mailto:' + t.email] : null, t.web && safeUrl(t.web) ? ['Webseite', safeUrl(t.web)] : null] };
+      }, box);
+      if (bz && bz.wien) p.late('Stadt Wien', gi.wd, function (w) {
+        if (!w) return 'nicht in Wikidata';
+        if (w.ohneBezirk) return 'Bezirk nicht erkennbar: Die nächste Adresse hat keine Wiener Postleitzahl';
+        return { t: [w.name ? w.name + ' (nach Postleitzahl)' : '', w.mayor ? 'Bezirksvorstehung: ' + w.mayor + (w.since ? ' (seit ' + w.since + ')' : '') + ', laut Wikidata' : ''].filter(Boolean).join(' · '),
+          a: [w.web && safeUrl(w.web) ? ['Webseite des Bezirks', safeUrl(w.web)] : null, ['Magistratisches Bezirksamt', 'https://www.google.com/search?q=' + encodeURIComponent('Magistratisches Bezirksamt ' + wienBez(d) + ' Wien')]] };
+      }, box);
+      else p.late('Bürgermeister/in', Promise.all([gi.wd, Promise.resolve(gi.th).catch(orElse('Gemeindeamt', null))]), function (r) {
+        var w = r[0], th = r[1];
+        if (!w) return 'nicht in Wikidata';
+        var a = [];
+        if (w.email && !(th && th.email)) a.push([w.email, 'mailto:' + w.email]);
+        if (w.web && safeUrl(w.web) && !(th && th.web)) a.push(['Gemeinde-Webseite', safeUrl(w.web)]);
+        return { t: w.mayor ? w.mayor + (w.since ? ' (seit ' + w.since + ')' : '') + ', laut Wikidata, bitte auf der Gemeinde-Webseite prüfen' : 'nicht in Wikidata eingetragen', a: a };
+      }, box);
+      if (!bz && landOf(d.gkz)) {
+        p.late('Bezirkshauptmannschaft', gi.wd, function (w) {
+          if (!w || !w.bez) return 'nicht in Wikidata (in Statutarstädten ist der Magistrat zuständig)';
+          return { t: 'BH ' + w.bez.replace(/^Bezirk\s+/, ''), a: [w.bezweb && safeUrl(w.bezweb) ? ['Webseite', safeUrl(w.bezweb)] : null] };
         }, box);
-        if (bz && bz.wien) late('Stadt Wien', gi.wd, function (w) {
-          if (!w) return 'nicht in Wikidata';
-          if (w.ohneBezirk) return 'Bezirk nicht erkennbar: Die nächste Adresse hat keine Wiener Postleitzahl';
-          return { t: [w.name ? w.name + ' (nach Postleitzahl)' : '', w.mayor ? 'Bezirksvorstehung: ' + w.mayor + (w.since ? ' (seit ' + w.since + ')' : '') + ', laut Wikidata' : ''].filter(Boolean).join(' · '),
-            a: [w.web && webHref(w.web) ? ['Webseite des Bezirks', webHref(w.web)] : null, ['Magistratisches Bezirksamt', 'https://www.google.com/search?q=' + encodeURIComponent('Magistratisches Bezirksamt ' + wienBez() + ' Wien')]] };
-        }, box);
-        else late('Bürgermeister/in', Promise.all([gi.wd, Promise.resolve(gi.th).catch(function () { return null; })]), function (r) {
-          var w = r[0], th = r[1];
-          if (!w) return 'nicht in Wikidata';
-          var a = [];
-          if (w.email && !(th && th.email)) a.push([w.email, 'mailto:' + w.email]);
-          if (w.web && webHref(w.web) && !(th && th.web)) a.push(['Gemeinde-Webseite', webHref(w.web)]);
-          return { t: w.mayor ? w.mayor + (w.since ? ' (seit ' + w.since + ')' : '') + ', laut Wikidata, bitte auf der Gemeinde-Webseite prüfen' : 'nicht in Wikidata eingetragen', a: a };
-        }, box);
-        if (!bz && landOf(cur.gkz)) {
-          late('Bezirkshauptmannschaft', gi.wd, function (w) {
-            if (!w || !w.bez) return 'nicht in Wikidata (in Statutarstädten ist der Magistrat zuständig)';
-            return { t: 'BH ' + w.bez.replace(/^Bezirk\s+/, ''), a: [w.bezweb && webHref(w.bezweb) ? ['Webseite', webHref(w.bezweb)] : null] };
-          }, box);
-        }
-        if (bz && !bz.wien) {
-          late('Bezirkshauptmannschaft', gi.wd, function (w) {
-            var n = (w && w.bez ? w.bez.replace(/^Bezirk\s+/, '') : bz.name);
-            return { t: 'BH ' + n, a: [w && w.bezweb && webHref(w.bezweb) ? ['Webseite', webHref(w.bezweb)] : ['Webseite', 'https://www.noe.gv.at/noe/Bezirkshauptmannschaften.html']] };
-          }, box);
-          var gvTr = document.createElement('tr'), gvA = document.createElement('td'), gvB = document.createElement('td');
-          gvA.textContent = 'Grundverkehrsbehörde';
-          setCell(gvB, { t: 'bei der BH ' + bz.gv + '. Pacht von Acker, Wiese oder Wald über 2 ha braucht ihre Genehmigung, bis 2 ha nicht; Gärten und Bauland sind frei', a: [['Land NÖ: Grundverkehr', 'https://noe.gv.at/noe/Landwirtschaft/Rechtserwerb_an_land-_und_forstwirtschaftlichen_Liegensch.html']] });
-          gvTr.appendChild(gvA); gvTr.appendChild(gvB); box.appendChild(gvTr);
-        }
-        var lsTr = document.createElement('tr'), lsA = document.createElement('td'), lsB = document.createElement('td');
-        lsA.textContent = 'Leerstand';
-        setCell(lsB, { t: 'keine offene Liste; Gemeindeamt oder Region fragen', a: [['Websuche Leerstandsbörse', 'https://www.google.com/search?q=' + encodeURIComponent('"' + (cur.gemeinde || (bz && bz.name) || '') + '" Leerstand OR Leerstandsbörse OR Leerstandsmanagement')]] });
-        lsTr.appendChild(lsA); lsTr.appendChild(lsB); box.appendChild(lsTr);
-      });
-    }
-    section('wald', 'Öffis und Wald', function (box) {
-      if (cur.lng > 15.9 && cur.lng < 16.9 && cur.lat > 47.8 && cur.lat < 48.6) {
-        late('Öffi-Haltestellen bis 500 m', retry(function () { return nearStops(cur.lng, cur.lat, sig); }, sig), function (v) { return v; }, box);
       }
-      var od = osmData([cur.lng, cur.lat, cur.lng, cur.lat], 6000, 1500, 1500, sig);
-      late('Nächster Bahnhof', od, function (d) { var n = nearestPt(d.rail, pt); return n && n.d <= 6000 ? fmtM(n.d) + (n.name ? ' · ' + n.name : '') : 'keiner im Umkreis von 6 km'; }, box);
-      late('Nächste Bushaltestelle', od, function (d) { var n = nearestPt(d.bus, pt); return n && n.d <= 1500 ? fmtM(n.d) + (n.name ? ' · ' + n.name : '') : 'keine im Umkreis von 1,5 km'; }, box);
-      late('Nächster Wald', od, function (d) { var w = distToPolys(pt, d.wald); return w === 0 ? 'liegt im Wald' : w < 10 ? 'direkt am Waldrand' : w <= 1500 ? fmtM(w) : 'keiner im Umkreis von 1,5 km'; }, box);
-      late('Waldentwicklungsplan', wepAt(cur.lng, cur.lat, sig), function (list) {
+      if (bz && !bz.wien) {
+        p.late('Bezirkshauptmannschaft', gi.wd, function (w) {
+          var n = (w && w.bez ? w.bez.replace(/^Bezirk\s+/, '') : bz.name);
+          return { t: 'BH ' + n, a: [w && w.bezweb && safeUrl(w.bezweb) ? ['Webseite', safeUrl(w.bezweb)] : ['Webseite', 'https://www.noe.gv.at/noe/Alle_Bezirke_Niederoesterreichs.html']] };
+        }, box);
+        var gvTr = document.createElement('tr'), gvA = document.createElement('td'), gvB = document.createElement('td');
+        gvA.textContent = 'Grundverkehrsbehörde';
+        setCell(gvB, { t: 'bei der BH ' + bz.gv + '. Pacht von Acker, Wiese oder Wald über 2 ha braucht ihre Genehmigung, bis 2 ha nicht; Gärten und Bauland sind frei', a: [['Land NÖ: Grundverkehr', 'https://noe.gv.at/noe/Landwirtschaft/Rechtserwerb_an_land-_und_forstwirtschaftlichen_Liegensch.html']] });
+        gvTr.appendChild(gvA); gvTr.appendChild(gvB); box.appendChild(gvTr);
+      }
+      var lsTr = document.createElement('tr'), lsA = document.createElement('td'), lsB = document.createElement('td');
+      lsA.textContent = 'Leerstand';
+      setCell(lsB, { t: 'keine offene Liste; Gemeindeamt oder Region fragen', a: [['Websuche Leerstandsbörse', 'https://www.google.com/search?q=' + encodeURIComponent('"' + (d.gemeinde || (bz && bz.name) || '') + '" Leerstand OR Leerstandsbörse OR Leerstandsmanagement')]] });
+      lsTr.appendChild(lsA); lsTr.appendChild(lsB); box.appendChild(lsTr);
+    });
+  }
+  function ptWald(p) {
+    var d = p.d, pt = p.pos;
+    p.section('wald', 'Öffis und Wald', function (box) {
+      if (d.lng > 15.9 && d.lng < 16.9 && d.lat > 47.8 && d.lat < 48.6) {
+        p.late('Öffi-Haltestellen bis 500 m', retry(function () { return nearStops(d.lng, d.lat, p.sig); }, p.sig), function (v) { return v; }, box);
+      }
+      var od = osmData([d.lng, d.lat, d.lng, d.lat], 6000, 1500, 1500, p.sig);
+      p.late('Nächster Bahnhof', od, function (d) { var n = nearestPt(d.rail, pt); return n && n.d <= 6000 ? fmtM(n.d) + (n.name ? ' · ' + n.name : '') : 'keiner im Umkreis von 6 km'; }, box);
+      p.late('Nächste Bushaltestelle', od, function (d) { var n = nearestPt(d.bus, pt); return n && n.d <= 1500 ? fmtM(n.d) + (n.name ? ' · ' + n.name : '') : 'keine im Umkreis von 1,5 km'; }, box);
+      p.late('Nächster Wald', od, function (d) { var w = distToPolys(pt, d.wald); return w === 0 ? 'liegt im Wald' : w < 10 ? 'direkt am Waldrand' : w <= 1500 ? fmtM(w) : 'keiner im Umkreis von 1,5 km'; }, box);
+      p.late('Waldentwicklungsplan', wepAt(d.lng, d.lat, p.sig), function (list) {
         if (!list.length) return 'keine Funktionsfläche an dieser Stelle';
         return { t: list.map(function (x) { return x.t; }).join('; '), a: list.filter(function (x) { return x.href; }).slice(0, 2).map(function (x, i) { return [list.length > 1 ? 'Bericht ' + (i + 1) : 'Bericht zur Fläche', x.href]; }) };
       }, box);
-      late('Schutz- oder Bannwald', Promise.all([wmsHit(SW_WMS, 'Bannwald', cur.lng, cur.lat, sig).catch(function () { return null; }), wmsHit(SW_WMS, 'Hinweiskarte Schutzwald', cur.lng, cur.lat, sig).catch(function () { return null; })]), function (v) {
+      p.late('Schutz- oder Bannwald', Promise.all([wmsHit(SW_WMS, 'Bannwald', d.lng, d.lat, p.sig).catch(orElse('Bannwald', null)), wmsHit(SW_WMS, 'Hinweiskarte Schutzwald', d.lng, d.lat, p.sig).catch(orElse('Schutzwald', null))]), function (v) {
         if (v[0] == null && v[1] == null) return 'nicht abrufbar';
         return v[0] ? 'Bannwald: Nutzung stark eingeschränkt' : v[1] ? 'Schutzwald laut Hinweiskarte: Nutzung eingeschränkt' :
           'nein' + (v[0] == null ? ' (Bannwald nicht abrufbar)' : v[1] == null ? ' (Schutzwald-Hinweiskarte nicht abrufbar)' : '');
       }, box);
     });
-    // Gesuchte Straße zusätzlich als Linie hervorheben
-    if (opt.geo && /LineString/.test(opt.geo.type)) sel.features.push({ type: 'Feature', geometry: opt.geo, properties: {} });
-    setSel(sel);
-    var box = $('pt-links'); box.textContent = '';
-    addLink(box, 'Street View', 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + lat + ',' + lng);
-    addLink(box, 'Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng, true);
-    addLink(box, 'BEV-Kataster', 'https://kataster.bev.gv.at/#/center/' + lng + ',' + lat + '/zoom/18', true);
-    addLink(box, 'Wayback-App', 'https://livingatlas.arcgis.com/wayback/#mapCenter=' + lng + '%2C' + lat + '%2C17', true);
-    var land = landOf(cur.gkz);
+  }
+  function ptLinks(p, inserat, zeitplaene) {
+    var d = p.d, at = d.lat.toFixed(6) + ',' + d.lng.toFixed(6), box = $('pt-links'), land = landOf(d.gkz); box.textContent = '';
+    addLink(box, 'Street View', 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + at);
+    addLink(box, 'Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + at, true);
+    addLink(box, 'BEV-Kataster', 'https://kataster.bev.gv.at/#/center/' + d.lng.toFixed(6) + ',' + d.lat.toFixed(6) + '/zoom/18', true);
+    addLink(box, 'Wayback-App', 'https://livingatlas.arcgis.com/wayback/#mapCenter=' + d.lng.toFixed(6) + '%2C' + d.lat.toFixed(6) + '%2C17', true);
     if (land) addLink(box, 'Widmung: ' + land.gis, land.gisUrl, true);
     addLink(box, 'Bodenkarte eBOD', 'https://bodenkarte.at/', true);
     addLink(box, 'Grundwasser: eHYD', 'https://ehyd.gv.at/', true);
     addLink(box, 'Versteigerungen: Ediktsdatei', 'https://edikte.justiz.gv.at/', true);
-    if (insObj && safeUrl(insObj.url)) addLink(box, 'Inserat öffnen', safeUrl(insObj.url));
+    if (inserat && safeUrl(inserat.url)) addLink(box, 'Inserat öffnen', safeUrl(inserat.url));
     insSearchLinks();
-    wr.qs.slice(0, 2).forEach(function (q) { addLink(box, 'Zeitplan: ' + q.t, 'https://www.google.com/search?q=' + encodeURIComponent(q.q), true); });
+    zeitplaene.slice(0, 2).forEach(function (q) { addLink(box, 'Zeitplan: ' + q.t, 'https://www.google.com/search?q=' + encodeURIComponent(q.q), true); });
+  }
+  function ptOeffnen() {
     $('pt-empty').hidden = true; $('pt-body').hidden = false;
-    if (isMobile()) {
-      setPanel(true); showTab('point', true);
-      // Die angetippte Stelle in den freien Kartenteil über dem Blatt schieben
-      map.easeTo({ center: [cur.lng, cur.lat], offset: [0, -Math.round(window.innerHeight * 0.31)], duration: 350 });
-    } else {
-      revealPanel('point');
-    }
+    if (!isMobile()) { revealPanel('point'); return; }
+    setPanel(true); showTab('point', true);
+    // Die angetippte Stelle in den freien Kartenteil über dem Blatt schieben
+    map.easeTo({ center: [cur.lng, cur.lat], offset: [0, -Math.round(window.innerHeight * 0.31)], duration: 350 });
+  }
+  function showPoint(e, opt) {
+    opt = opt || {};
+    var p = ptStart(e), wien = wienRows(e.point);
+    addRow(p.tbl, 'Koordinaten', p.d.lat.toFixed(6) + ', ' + p.d.lng.toFixed(6));
+    ptAdresse(p, opt.adresse);
+    var inserat = ptInserat(p);
+    ptKataster(p);
+    ptAgrar(p);
+    wien.rows.forEach(function (row) { addRow(p.tbl, row[0], row[1]); });
+    ptLage(p);
+    ptBoden(p); ptGemeinde(p); ptWald(p);
+    // Gesuchte Straße zusätzlich als Linie hervorheben
+    if (opt.geo && /LineString/.test(opt.geo.type)) p.sel.features.push({ type: 'Feature', geometry: opt.geo, properties: {} });
+    setSel(p.sel);
+    ptLinks(p, inserat, wien.qs);
+    ptOeffnen();
   }
 
   function curLabel(o) { return (o.kg ? 'KG ' + o.kg + ' (' + o.kgnr + ')' : o.kgnr ? 'KG ' + o.kgnr : 'ohne KG') + (o.gnr ? ', Gst. ' + o.gnr : '') + (o.ez ? ', EZ ' + o.ez : ''); }
@@ -2670,7 +2627,17 @@ document.addEventListener('DOMContentLoaded', function () {
   // Vor jeder Änderung frisch lesen: Ein zweiter Tab kann inzwischen geschrieben haben
   var LS = null; try { LS = window.localStorage; } catch (e) {}
   var merkStore = BF.listStore(LS, 'brach-merk'), merk = merkStore.read();
-  function merkChange(change) { merk = change(merkStore.read()); return merkStore.write(merk); }
+  var NOT_SAVED = 'Nicht dauerhaft gespeichert: Der Speicher im Browser ist voll oder gesperrt. Die Änderung gilt nur, bis du die Seite schließt.';
+  function merkChange(change) { merk = change(merkStore.read()); var ok = merkStore.write(merk); $('merk-status').textContent = ok ? '' : NOT_SAVED; return ok; }
+  // Angaben, die erst nach dem Merken ankommen (Adresse, Widmung …), im Eintrag ergänzen
+  var NACHTRAG_F = ['gnr', 'ez', 'kgnr', 'kg', 'kultur', 'bio', 'widmung', 'adresse', 'adresseNah', 'boden'];
+  function merkNachtrag(d) {
+    if (!d.savedKey) return;
+    var o = merkStore.read().filter(function (x) { return BF.merkKey(x) === d.savedKey; })[0], patch = o && BF.nachtrag(o, d, NACHTRAG_F);
+    if (!patch) return;
+    merkPatch(o, patch); d.savedKey = BF.merkKey(Object.assign({}, o, patch));
+    renderWhenIdle($('merk-list'), merkRender);
+  }
   function merkPatch(o, patch) { return merkChange(function (list) { return BF.listPatch(list, BF.merkKey, BF.merkKey(o), patch); }); }
   // Neu zeichnen, aber niemandem das Feld wegnehmen, in dem er gerade tippt
   function renderWhenIdle(box, render) {
@@ -2717,7 +2684,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var dup = merk.some(function (o) { return o.gnr && o.gnr === cur.gnr && o.kgnr === cur.kgnr; });
     if (dup) { b.textContent = 'Schon gemerkt'; }
     else {
-      var o = JSON.parse(JSON.stringify(cur)); o.status = 'neu'; o.note = ''; o.ts = new Date().toISOString().slice(0, 10);
+      var o = Object.assign({}, cur, { status: 'neu', note: '', ts: BF.tag(new Date()) }); delete o.savedKey;
+      cur.savedKey = BF.merkKey(o); ptAC = null; // offene Abrufe laufen weiter und ergänzen den Eintrag
       var ok = merkChange(function (list) { return list.concat(o); }); merkRender();
       b.textContent = ok ? 'Gemerkt' : 'Gemerkt (nur bis zum Schließen der Seite)';
     }
@@ -2727,25 +2695,30 @@ document.addEventListener('DOMContentLoaded', function () {
   var noFormula = BF.noFormula, asText = BF.asText;
   function merkRows() {
     var rows = [['Katastralgemeinde', 'KG-Nummer', 'Grundstück', 'Einlagezahl', 'Adresse', 'Gemeinde', 'Nutzung', 'Widmung (Wien)', 'Kultur', 'Bio', 'Status', 'Notiz', 'Koordinaten', 'Gemerkt am', 'Google Maps']];
-    merk.forEach(function (o) { rows.push([noFormula(o.kg), asText(o.kgnr), asText(o.gnr), asText(o.ez), noFormula(o.adresse), noFormula(o.gemeinde), noFormula(o.nutzung), noFormula(o.widmung), noFormula(o.kultur), noFormula(o.bio), noFormula(o.status), noFormula(o.note), o.lat + ', ' + o.lng, o.ts, 'https://www.google.com/maps/search/?api=1&query=' + o.lat + ',' + o.lng]); });
+    merk.forEach(function (o) { rows.push([noFormula(o.kg), asText(o.kgnr), asText(o.gnr), asText(o.ez), noFormula(o.adresse), noFormula(o.gemeinde), noFormula(o.nutzung), noFormula(o.widmung), noFormula(o.kultur), noFormula(o.bio), noFormula(o.status), noFormula(o.note), o.lat + ', ' + o.lng, noFormula(o.ts), 'https://www.google.com/maps/search/?api=1&query=' + o.lat + ',' + o.lng]); });
     return rows;
   }
-  function merkCsv() {
+  function toCsv(rows) {
     var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
-    return merkRows().map(function (r) { return r.map(q).join(';'); }).join('\r\n');
+    return rows.map(function (r) { return r.map(q).join(';'); }).join('\r\n');
   }
   function merkTsv() {
     var c = function (v) { return String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' '); };
     return merkRows().map(function (r) { return r.map(c).join('\t'); }).join('\n');
   }
+  // Datei zum Speichern anbieten; false = der Browser lässt es nicht zu
+  function saveFile(name, type, text) {
+    try {
+      var url = URL.createObjectURL(new Blob([text], { type: type })), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      return true;
+    } catch (e) { logErr('Datei ' + name, e); return false; }
+  }
+  var CSV_TYPE = 'text/csv;charset=utf-8', BOM = '\ufeff'; // mit BOM erkennt Excel die Umlaute
   $('merk-csv').addEventListener('click', function () {
     if (!merk.length) { $('merk-status').textContent = 'Die Merkliste ist leer.'; return; }
-    try {
-      var url = URL.createObjectURL(new Blob(['\ufeff' + merkCsv()], { type: 'text/csv;charset=utf-8' }));
-      var a = document.createElement('a'); a.href = url; a.download = 'merkliste-grundstuecke.csv'; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-      $('merk-status').textContent = 'Datei merkliste-grundstuecke.csv gespeichert.';
-    } catch (e) { $('merk-status').textContent = 'Speichern nicht möglich. Nimm „Tabelle kopieren".'; }
+    $('merk-status').textContent = saveFile('merkliste-grundstuecke.csv', CSV_TYPE, BOM + toCsv(merkRows())) ? 'Datei merkliste-grundstuecke.csv gespeichert.' : 'Speichern nicht möglich. Nimm „Tabelle kopieren".';
   });
   $('merk-copy').addEventListener('click', function () {
     if (!merk.length) { $('merk-status').textContent = 'Die Merkliste ist leer.'; return; }
@@ -2756,7 +2729,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var INS_STATUS = ['neu', 'angefragt', 'besichtigt', 'interessant', 'abgesagt', 'vergeben'];
   var insStore = BF.listStore(LS, 'brach-ins'), ins = insStore.read();
   function insKey(o) { return o.id; }
-  function insChange(change) { ins = change(insStore.read()); return insStore.write(ins); }
+  function insChange(change) { ins = change(insStore.read()); var ok = insStore.write(ins); $('ins-status').textContent = ok ? '' : NOT_SAVED; return ok; }
   function insPatch(id, patch) { return insChange(function (list) { return BF.listPatch(list, insKey, id, patch); }); }
   function insFind(id) { for (var i = 0; i < ins.length; i++) if (ins[i].id === id) return ins[i]; return null; }
   // Nur echte Webadressen als Link übernehmen
@@ -2842,25 +2815,19 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     if (!cur) return;
     var o = { id: Date.now().toString(36), lat: cur.lat, lng: cur.lng, title: $('ins-title').value.trim(), url: url, kind: $('ins-kind').value,
-      price: $('ins-price').value.trim(), note: $('ins-note').value.trim(), gemeinde: cur.gemeinde || '', adresse: cur.adresse || '', status: 'neu', ts: new Date().toISOString().slice(0, 10) };
+      price: $('ins-price').value.trim(), note: $('ins-note').value.trim(), gemeinde: cur.gemeinde || '', adresse: cur.adresse || '', status: 'neu', ts: BF.tag(new Date()) };
     var ok = insChange(function (list) { return list.concat(o); }); insRender();
     $('ins-form').hidden = true;
     $('ins-status').textContent = ok ? 'Eingetragen. Der orange Punkt zeigt es in der Karte.' : 'Eingetragen, aber nur bis zum Schließen der Seite (Speicher im Browser gesperrt).';
   });
   function insRows() {
     var rows = [['Art', 'Was', 'Preis', 'Gemeinde', 'Adresse', 'Status', 'Notiz', 'Link', 'Koordinaten', 'Eingetragen am', 'Google Maps']];
-    ins.forEach(function (o) { rows.push([noFormula(o.kind), noFormula(o.title), noFormula(o.price), noFormula(o.gemeinde), noFormula(o.adresse), noFormula(o.status), noFormula(o.note), noFormula(safeUrl(o.url)), o.lat + ', ' + o.lng, o.ts, 'https://www.google.com/maps/search/?api=1&query=' + o.lat + ',' + o.lng]); });
+    ins.forEach(function (o) { rows.push([noFormula(o.kind), noFormula(o.title), noFormula(o.price), noFormula(o.gemeinde), noFormula(o.adresse), noFormula(o.status), noFormula(o.note), noFormula(safeUrl(o.url)), o.lat + ', ' + o.lng, noFormula(o.ts), 'https://www.google.com/maps/search/?api=1&query=' + o.lat + ',' + o.lng]); });
     return rows;
   }
   $('ins-csv').addEventListener('click', function () {
     if (!ins.length) { $('ins-status').textContent = 'Noch keine Inserate eingetragen.'; return; }
-    var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
-    try {
-      var url = URL.createObjectURL(new Blob(['\ufeff' + insRows().map(function (r) { return r.map(q).join(';'); }).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-      var a = document.createElement('a'); a.href = url; a.download = 'inserate-pacht-miete.csv'; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-      $('ins-status').textContent = 'Datei inserate-pacht-miete.csv gespeichert.';
-    } catch (e) { $('ins-status').textContent = 'Speichern nicht möglich. Nimm „Tabelle kopieren".'; }
+    $('ins-status').textContent = saveFile('inserate-pacht-miete.csv', CSV_TYPE, BOM + toCsv(insRows())) ? 'Datei inserate-pacht-miete.csv gespeichert.' : 'Speichern nicht möglich. Nimm „Tabelle kopieren".';
   });
   $('ins-copy').addEventListener('click', function () {
     if (!ins.length) { $('ins-status').textContent = 'Noch keine Inserate eingetragen.'; return; }
@@ -2887,14 +2854,9 @@ document.addEventListener('DOMContentLoaded', function () {
   var bkFrom = null;
   function bkSave(btn) {
     if (!merk.length && !ins.length) { bkStatus(btn, 'Merkliste und Inserate sind leer, es gibt nichts zu sichern.'); return; }
-    var day = new Date().toISOString().slice(0, 10), name = 'brachflaechen-sicherung-' + day + '.json';
+    var day = BF.tag(new Date()), name = 'brachflaechen-sicherung-' + day + '.json';
     var data = { app: 'brachflaechen-finder', version: 1, gespeichert: new Date().toISOString(), merkliste: merk, inserate: ins };
-    try {
-      var url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
-      var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-      bkStatus(btn, 'Datei ' + name + ' gespeichert: ' + merk.length + ' gemerkte Grundstücke, ' + ins.length + ' Inserate.');
-    } catch (e) { bkStatus(btn, 'Speichern nicht möglich.'); }
+    bkStatus(btn, saveFile(name, 'application/json', JSON.stringify(data, null, 1)) ? 'Datei ' + name + ' gespeichert: ' + merk.length + ' gemerkte Grundstücke, ' + ins.length + ' Inserate.' : 'Speichern nicht möglich.');
   }
   // Nur bekannte Felder als Text übernehmen; Koordinaten müssen Zahlen sein, Links echte Webadressen
   var MERK_F = ['gnr', 'ez', 'kgnr', 'kg', 'gemeinde', 'gkz', 'nutzung', 'kultur', 'bio', 'widmung', 'adresse', 'boden', 'status', 'note', 'ts'];
@@ -2918,7 +2880,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var same = merk.some(function (m) { return o.gnr ? m.gnr === o.gnr && m.kgnr === o.kgnr : !m.gnr && m.lat === o.lat && m.lng === o.lng; });
       if (same) { dm++; return; }
       if (STATUS.indexOf(o.status) < 0) o.status = 'neu';
-      if (!o.ts) o.ts = new Date().toISOString().slice(0, 10);
+      if (!o.ts) o.ts = BF.tag(new Date());
       merk.push(o); nm++;
     });
     (Array.isArray(d.inserate) ? d.inserate : []).forEach(function (raw) {
@@ -2927,7 +2889,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!o.id) o.id = (Date.now() + ni).toString(36);
       if (insFind(o.id)) { di++; return; }
       if (INS_STATUS.indexOf(o.status) < 0) o.status = 'neu';
-      if (!o.ts) o.ts = new Date().toISOString().slice(0, 10);
+      if (!o.ts) o.ts = BF.tag(new Date());
       ins.push(o); ni++;
     });
     var okM = merkStore.write(merk), okI = insStore.write(ins), ok = okM && okI; merkRender(); insRender();
@@ -2953,7 +2915,9 @@ document.addEventListener('DOMContentLoaded', function () {
       return Object.keys(got).map(function (k) { return got[k]; }).filter(function (g) { return g.c && b.contains(g.c); });
     });
   }
+  var candTok = 0;
   $('cand-run').addEventListener('click', function () {
+    var my = ++candTok; // ein neuer Klick ersetzt die laufende Suche
     var status = $('cand-status'), list = $('cand-list'); list.textContent = '';
     if (map.getZoom() < 14) { status.textContent = 'Bitte näher heranzoomen (ab Zoom 14).'; return; }
     var lim = BF.candLimits({ area: $('f-area').value, rail: $('f-rail').value, bus: $('f-bus').value, wald: $('f-wald').value });
@@ -2976,7 +2940,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var ha = Number(g.props.sl_flaeche_brutto_ha), name = brName(g.props);
         return cand('B', g, isFinite(ha) ? ha * 10000 : g.area, name.charAt(0) + name.slice(1).toLowerCase());
       }).filter(function (c) { return c.area >= minA; });
-    }).catch(function () { notes.push('Gemeldete Brachen aus dem Agraratlas waren nicht abrufbar.'); return []; });
+    }).catch(function (e) { logErr('Agraratlas, Brachen', e); notes.push('Gemeldete Brachen aus dem Agraratlas waren nicht abrufbar.'); return []; });
     var curLbl = '', bb3857 = [sw[0], sw[1], ne[0], ne[1]];
     var covered = function (img, c) {
       var m = merc(c.c[0], c.c[1]);
@@ -2991,7 +2955,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var prev = prevIvLayer(); curLbl = String(ivYear($('iv-select').value));
       return Promise.all([
         wmsPixels(IV_WMS, $('iv-select').value, bb3857, W, H),
-        prev ? wmsPixels(IV_WMS, prev.value, bb3857, W, H).catch(function () { notes.push('INVEKOS ' + prev.label + ' war nicht abrufbar, daher ohne den Hinweis „nicht mehr gemeldet“.'); return null; }) : null
+        prev ? wmsPixels(IV_WMS, prev.value, bb3857, W, H).catch(function (e) { logErr('INVEKOS ' + prev.label, e); notes.push('INVEKOS ' + prev.label + ' war nicht abrufbar, daher ohne den Hinweis „nicht mehr gemeldet“.'); return null; }) : null
       ]);
     }).then(function (imgs) { return pKat.then(function (kat) {
       return kat.fields.filter(function (c) {
@@ -2999,11 +2963,12 @@ document.addEventListener('DOMContentLoaded', function () {
         c.neu = !!(imgs[1] && covered(imgs[1], c));
         return true;
       });
-    }); }).catch(function () { notes.push('INVEKOS war nicht abrufbar, daher ohne Äcker und Wiesen.'); return []; });
+    }); }).catch(function (e) { logErr('INVEKOS', e); notes.push('INVEKOS war nicht abrufbar, daher ohne Äcker und Wiesen.'); return []; });
     var railR = lim.rail || 6000, busR = lim.bus || 1500, waldR = lim.wald || 1500;
     var pOsm = osmData([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], railR, busR, waldR)
-      .catch(function () { notes.push('Abstände zu Bahn, Bus und Wald waren nicht abrufbar.'); return null; });
+      .catch(function (e) { logErr('Abstände', e); notes.push('Abstände zu Bahn, Bus und Wald waren nicht abrufbar.'); return null; });
     Promise.all([pIv, pOsm, pKat, pBr]).then(function (res) {
+      if (my !== candTok) return;
       var all = res[2].bush.concat(res[0]).concat(res[3]), od = res[1];
       if (!od && (lim.rail || lim.bus || lim.wald)) {
         map.getSource('cand').setData({ type: 'FeatureCollection', features: [] });
@@ -3041,7 +3006,7 @@ document.addEventListener('DOMContentLoaded', function () {
         list.appendChild(btn);
       });
       status.textContent = (shown.length ? shown.length + ' Kandidaten' + (all.length > shown.length ? ' (von ' + all.length + ', die wichtigsten zuerst)' : '') + ', rosa umrandet.' : 'Keine Kandidaten' + (total ? ' nach deinen Filtern (' + total + ' ohne Filter).' : ' in diesem Ausschnitt.')) + (notes.length ? ' ' + notes.join(' ') : '');
-    }).catch(function () { status.textContent = 'Die Katasterdaten waren nicht abrufbar. Bitte noch einmal versuchen.'; });
+    }).catch(function (e) { logErr('Kandidaten', e); if (my === candTok) status.textContent = 'Die Katasterdaten waren nicht abrufbar. Bitte noch einmal versuchen.'; });
   });
 
   // ---------- Ansicht, Zoomhinweis ----------
@@ -3066,7 +3031,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (done || tok !== goTok) return; done = true;
       if (!mark) return;
       var p = maplibregl.LngLat.convert(ll);
-      showPoint({ lngLat: p, point: map.project(p) }, { adresse: adrText(it.address) || it.display_name, geo: it.geojson, scroll: true });
+      showPoint({ lngLat: p, point: map.project(p) }, { adresse: adrText(it.address) || it.display_name, geo: it.geojson });
     };
     map.once('moveend', function () { map.once('idle', go); });
     setTimeout(go, 8000);
@@ -3089,7 +3054,7 @@ document.addEventListener('DOMContentLoaded', function () {
           b.addEventListener('click', function () { box.textContent = ''; goTo(it); });
           box.appendChild(b);
         });
-      }).catch(function (e) { if (!isAbort(e) || !ac || !ac.signal.aborted) box.textContent = 'Suche nicht erreichbar.'; });
+      }).catch(function (e) { logErr('Ortssuche', e); if (!isAbort(e) || !ac || !ac.signal.aborted) box.textContent = 'Suche nicht erreichbar.'; });
   });
 
 });
