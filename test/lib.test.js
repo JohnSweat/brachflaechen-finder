@@ -273,3 +273,30 @@ test('wholeFlaechen: fehlt eine Nachbarkachel, gilt die Fläche als unvollständ
   assert.equal((await ganzeFlaeche(ring, kachelLoader(ring, [(x + 1) + '/' + y]), x, y))[7].open, true);
   await assert.rejects(ganzeFlaeche(ring, kachelLoader(ring, [x + '/' + y]), x, y), /keine Kachel/);
 });
+
+test('nurWien: nur wenn jede Gemeinde im Ausschnitt Wien ist', () => {
+  assert.equal(BF.nurWien([]), null);
+  assert.equal(BF.nurWien(['90001', 90001]), true);
+  assert.equal(BF.nurWien(['90001', '30808']), false);
+  assert.equal(BF.nurWien([undefined]), false);
+});
+
+test('weiterSprung: weit weg oder viele Zoomstufen', () => {
+  assert.equal(BF.weiterSprung(500, 1, 1000), false);
+  assert.equal(BF.weiterSprung(2001, 0, 1000), true);
+  assert.equal(BF.weiterSprung(0, 5, 1000), true);
+});
+
+test('ringKacheln: ein Kranz um den Ausschnitt, ohne den Ausschnitt selbst', () => {
+  const z = 17, x = BF.lon2x(16.4, z), y = BF.lat2y(48.3, z), b = BF.tileBox(x, y, z), m = 1e-6;
+  const ring = BF.ringKacheln([b[0] + m, b[1] + m, b[2] - m, b[3] - m], z);
+  assert.equal(ring.length, 8);
+  assert.ok(!ring.some((t) => t[0] === x && t[1] === y));
+  assert.ok(ring.every((t) => Math.abs(t[0] - x) <= 1 && Math.abs(t[1] - y) <= 1));
+});
+
+test('kartenMeldung: Laden vor Ausfall, jeder Name einmal', () => {
+  assert.equal(BF.kartenMeldung([], []), '');
+  assert.equal(BF.kartenMeldung(['Öffis', 'Öffis', 'Boden'], ['Wald']), 'Lädt: Öffis, Boden …');
+  assert.equal(BF.kartenMeldung([], ['Öffis']), 'Nicht vollständig geladen: Öffis');
+});
