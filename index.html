@@ -87,7 +87,10 @@
   #results button { text-align: left; background: #fff; color: var(--ink); border-color: var(--line); font-size: 13px; }
   ol.how { margin: 0; padding-left: 18px; font-size: 13.5px; } ol.how li { margin-bottom: 5px; }
   .note { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--line); padding-left: 8px; margin-top: 10px; }
-  #zoomhint { position: absolute; left: 50%; transform: translateX(-50%); top: 10px; z-index: 2; background: rgba(31,42,36,.88); color: #fff; padding: 5px 10px; border-radius: 999px; font-size: 13px; display: none; pointer-events: none; }
+  #hints { position: absolute; left: 50%; transform: translateX(-50%); top: 10px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; text-align: center; }
+  #hints > div { background: rgba(31,42,36,.88); color: #fff; padding: 5px 10px; border-radius: 14px; font-size: 13px; }
+  #hints > div[hidden] { display: none; }
+  #zoomhint { display: none; }
   #fatal { position: absolute; inset: 0; display: none; place-items: center; padding: 24px; text-align: center; background: var(--bg); z-index: 5; }
   details.grp { padding: 0; }
   details.grp > summary { list-style: none; cursor: pointer; padding: 10px 12px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
@@ -215,7 +218,7 @@
     #mbar button[aria-pressed=true] { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
     #mbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
     .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { bottom: var(--mb); }
-    #zoomhint { top: calc(66px + env(safe-area-inset-top)); max-width: 72vw; text-align: center; }
+    #hints { top: calc(66px + env(safe-area-inset-top)); width: max-content; max-width: 72vw; }
     #offline { top: calc(66px + env(safe-area-inset-top)); }
     select, input[type=text], input[type=search] { font-size: 16px; padding: 9px 10px; }
     input[type=radio] { width: 20px; height: 20px; }
@@ -237,7 +240,10 @@
 <body>
 <div id="app">
   <main id="map">
-    <div id="zoomhint">Für Grundstücke näher heranzoomen</div>
+    <div id="hints">
+      <div id="zoomhint">Für Grundstücke näher heranzoomen</div>
+      <div id="loadhint" role="status" hidden></div>
+    </div>
     <div id="fatal"><div><strong>Die Karte konnte nicht geladen werden.</strong><br><span>Die Seite braucht eine Internetverbindung und muss direkt im Browser geöffnet sein, nicht in einer Vorschau.</span></div></div>
   </main>
   <div class="warn" id="offline" hidden><b>Das ist eine gespeicherte Kopie der Seite.</b> Als Datei geöffnet fehlen Grundstücksdaten und Kopieren, und neue Funktionen kommen nicht an. Bitte die Seite über den Link öffnen und dort zum Startbildschirm hinzufügen.<br><a class="btn" href="https://johnsweat.github.io/brachflaechen-finder/">Aktuelle Seite öffnen</a></div>
@@ -325,7 +331,7 @@
             <div class="row"><input type="checkbox" id="a-schlag"><span class="sw line" style="border-top-color:#fff"></span><label for="a-schlag">Alle Schläge mit Kultur (Name ab Zoom 15)</label></div>
             <div class="row"><input type="checkbox" id="a-natura"><span class="sw" style="background:#ffe600"></span><label for="a-natura">Natura 2000 (gelb FFH, braun Vogelschutz)</label></div>
             <div class="row"><input type="checkbox" id="a-feucht"><span class="sw" style="background:#74d8f9"></span><label for="a-feucht">Feuchtgebiete und Torfflächen</label></div>
-            <div class="row"><input type="checkbox" id="a-hang"><label for="a-hang">Hangneigung</label></div>
+            <div class="row"><input type="checkbox" id="a-hang"><label for="a-hang">Hangneigung</label><span class="dot" data-dot="hang"></span></div>
           </div>
           <p class="hint" id="agrar-hint">Felder ab Zoom 12.</p>
         </div>
@@ -488,7 +494,7 @@
     <input type="file" id="bk-file" accept="application/json,.json" hidden>
     <section class="pane" id="tab-help" role="tabpanel" aria-labelledby="tb-help" hidden>
       <div class="card" id="help">
-        <h1>Brachflächen-Finder <span class="ver" id="ver">Stand 24.12.2026</span></h1>
+        <h1>Brachflächen-Finder <span class="ver" id="ver">Stand 25.12.2026</span></h1>
         <p class="sub" style="margin-top:0">Verwilderte Grundstücke in Österreich am Bildschirm aufspüren: Luftbild, Kataster, Agrarförderung und Street View in einer Karte; in Wien auch Öffis, Widmung, Planungen und Energieanlagen.</p>
         <p class="sub-h" style="margin-top:0"><b>So gehst du vor</b></p>
         <ol class="how">
@@ -507,7 +513,7 @@
             <h3>Ganz Österreich</h3>
             <p><b>Grundkarte und Grenzen.</b> Luftbild und Karte von basemap.at, dem Kartendienst der Länder, mit Straßennamen, Hausnummern sowie Gemeinde- und Katastralgemeindegrenzen. Die Katastralgemeinde (KG) ist die Einheit, nach der Grundbuch und Kataster geordnet sind.</p>
             <p><b>Grundstücke.</b> Grenzen, Nummern und Nutzung aus dem Kataster des Vermessungsamts (BEV), tagesaktuell. Die Einstufung als Garten oder verbuscht ist oft Jahre alt; ein Garten, der am Luftbild zugewachsen ist, ist ein guter Hinweis.</p>
-            <p><b>Luftbilder früher.</b> Esri Wayback zeigt frühere Stände der Esri-Luftbilder ab 2014 für ganz Österreich; das Flugdatum in Kartenmitte steht unter dem Regler. Für Wien gibt es zusätzlich die Luftbilder der Stadt, jedes Jahr ab 2014 und historische von 1938 bis 1992.</p>
+            <p><b>Luftbilder früher.</b> Esri Wayback zeigt frühere Stände der Esri-Luftbilder ab 2014 für ganz Österreich; das Flugdatum in Kartenmitte steht unter dem Regler. Liegt der ganze Ausschnitt in Wien, zeigt die Karte zuerst das Bild der Stadt von 2014, weil es viel schneller lädt; ein anderes Jahr wählst du in der Liste. Für Wien gibt es zusätzlich die Luftbilder der Stadt, jedes Jahr ab 2014 und historische von 1938 bis 1992.</p>
             <p><b>Landwirtschaft.</b> INVEKOS zeigt Felder, die ein Betrieb bei der Agrarmarkt Austria für Förderungen gemeldet hat; Gärten, Wald und Bauland sind nie gemeldet. Der Agraratlas ergänzt Kultur, Bio-Flächen, gemeldete Brachen, Natura-2000-Schutzgebiete, Feuchtgebiete und Hangneigung. Eine gemeldete Brache ist bewusst stillgelegt und hat einen Bewirtschafter.</p>
             <p><b>Boden, Klima, Grundwasser.</b> Die Bodenkarte eBOD des Bundesforschungszentrums für Wald (BFW) zeigt für Äcker und Wiesen Bodenart, Wasserversorgung, Gründigkeit und die Eignung als Acker oder Grünland; „hochwertig“ heißt guter, tiefer Boden mit ausreichend Wasser. Sonne, Frost und Regen beim angeklickten Punkt sind Mittelwerte der letzten zehn Jahre aus Wetter-Reanalysen (Open-Meteo, Raster etwa 10 km), also für die Gegend und nicht für einen Hang oder Schatten. Grundwasser: Messstellen des Hydrographischen Dienstes (eHYD) mit Grundwasserkörper; die Messreihen stehen auf ehyd.gv.at.</p>
             <p><b>Wald und Wandern.</b> Der Waldentwicklungsplan (WEP) des Landwirtschaftsministeriums teilt das Land in Funktionsflächen und nennt die Leitfunktion des Waldes darin: Nutzung, Schutz (vor Steinschlag, Lawinen, Erosion), Wohlfahrt (Klima, Wasser, Luft) oder Erholung. Die dreistellige Wertziffer bewertet Schutz, Wohlfahrt und Erholung jeweils von 1 (gering) bis 3 (hoch). Wo Erholung hoch ist, sind Wege und Besucher zu erwarten. Schutzwald und Bannwald dürfen nur eingeschränkt genutzt werden. Die Wanderwege stammen aus OpenStreetMap (Waymarked Trails).</p>
@@ -1345,7 +1351,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // ---------- Status-Punkte ----------
   var stat = {}; // sourceId -> {ok, err}
-  var DOT_SOURCES = { base: ['ortho', 'grau'], wayback: ['wayback'], kataster: ['kataster'], invekos: ['invekos'], hq: ['hq'], agrar: ['agrar'], boden: ['boden'] };
+  var DOT_SOURCES = { base: ['ortho', 'grau'], wayback: ['wayback', 'wayback2'], kataster: ['kataster'], invekos: ['invekos'], hq: ['hq'], agrar: ['agrar'], boden: ['boden'], hang: ['hang'] };
   Object.keys(W_RASTER).forEach(function (id) { DOT_SOURCES[id] = [id]; });
   function isOn(key) {
     if (key.indexOf('w-') === 0) return !!$(key) && $(key).checked;
@@ -1355,6 +1361,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (key === 'hq') return $('l-hq').checked;
     if (key === 'agrar') return HAS_AG;
     if (key === 'boden') return $('l-boden').checked;
+    if (key === 'hang') return $('a-hang').checked;
     if (key === 'kataster') return true;
     return false;
   }
@@ -1379,18 +1386,56 @@ document.addEventListener('DOMContentLoaded', function () {
       el.title = ok + ' Kacheln geladen, ' + err + ' Fehler';
     });
   }
-  function resetStat(s) { stat[s] = { ok: 0, err: 0 }; paintDots(); }
+  function resetStat(s) { stat[s] = { ok: 0, err: 0 }; delete tileFail[s]; paintDots(); }
+  var tileFail = {}; // Quellen mit fehlenden Kacheln im aktuellen Ausschnitt
   map.on('error', function (e) {
     var s = e.sourceId || (e.source && e.source.id);
     // Je Quelle nur den ersten Fehler: Bei einem Ausfall kommen Hunderte Kachel-Fehler
     if (!s || !stat[s] || !stat[s].err) logErr('Karte' + (s ? ', Quelle ' + s : ''), e.error);
     if (!s) return;
-    stat[s] = stat[s] || { ok: 0, err: 0 }; stat[s].err++; paintDots();
+    stat[s] = stat[s] || { ok: 0, err: 0 }; stat[s].err++; tileFail[s] = true; paintDots(); loadHint();
   });
   map.on('sourcedata', function (e) {
     if (!e.sourceId || !e.tile || e.tile.state !== 'loaded') return;
     stat[e.sourceId] = stat[e.sourceId] || { ok: 0, err: 0 }; stat[e.sourceId].ok++; paintDots();
   });
+
+  // ---------- Ladehinweis auf der Karte ----------
+  // Ohne Hinweis hält man das aktuelle Luftbild leicht für das frühere, solange dieses noch lädt
+  var LOAD_DELAY = 400, loadTimer = null, loadText = '';
+  var lyrCache = {}; // läuft bei jedem Bild: die Suche im Dokument nur einmal machen
+  function lyrOf(attr, key) {
+    var id = attr + ':' + key, el;
+    if (!(id in lyrCache)) { el = document.querySelector('[data-' + attr + '="' + key + '"]'); lyrCache[id] = el && el.closest('details.lyr'); }
+    return lyrCache[id];
+  }
+  function mapStatus() {
+    var loading = [], failed = [];
+    Object.keys(DOT_SOURCES).forEach(function (key) {
+      var d = lyrOf('dot', key); if (!d || isBase(d) || !isOn(key) || !lyrOn(d)) return;
+      DOT_SOURCES[key].forEach(function (s) {
+        if (!map.getSource(s)) return;
+        if (!map.isSourceLoaded(s)) loading.push(d.dataset.name); else if (tileFail[s]) failed.push(d.dataset.name);
+      });
+    });
+    Object.keys(WT).forEach(function (id) {
+      var d = lyrOf('cnt', id); if (!d || !$(id).checked) return;
+      WT[id].src.forEach(function (k) { if (WS[k].state === 'load') loading.push(d.dataset.name); else if (WS[k].state === 'err') failed.push(d.dataset.name); });
+    });
+    return BF.kartenMeldung(loading, failed);
+  }
+  function loadHintNow() {
+    var t = mapStatus(); if (t === loadText) return;
+    loadText = t; clearTimeout(loadTimer);
+    if (!t) { $('loadhint').hidden = true; return; }
+    // Kurzes Laden nicht anzeigen, sonst flackert der Hinweis bei jedem Verschieben
+    loadTimer = setTimeout(function () { $('loadhint').textContent = t; $('loadhint').hidden = false; }, $('loadhint').hidden ? LOAD_DELAY : 0);
+  }
+  function loadHint() { soon('load', loadHintNow); }
+  map.on('movestart', function () { tileFail = {}; });
+  // Erst nach dem Zeichnen kennt die Karte die fehlenden Kacheln des neuen Ausschnitts
+  map.on('render', loadHint);
+  map.on('idle', loadHint);
 
   // ---------- Schichten schalten ----------
   function vis(id, on) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); }
@@ -1425,7 +1470,10 @@ document.addEventListener('DOMContentLoaded', function () {
   bodenLegend();
 
   // ---------- Luftbild früher (Esri Wayback) ----------
-  var wb = { items: {}, current: null, timer: null, tok: 0 };
+  // slot: Quelle des gezeigten Bilds, wechselt bei jedem neuen Bild; auto: Bild nach Ort wählen, bis jemand selbst eines wählt; hidden: gerade das aktuelle Bild zeigen
+  var wb = { items: {}, current: null, esri: null, auto: true, slot: 'wayback2', hidden: false, timer: null, tok: 0, ahead: '', aheadAC: null };
+  // Bild der Stadt aus demselben Jahr wie der älteste Esri-Stand; es lädt viel schneller, deckt aber nur Wien ab
+  var WB_WIEN = 'wien:lb2014';
   function wbDate(title) { var m = /(\d{4}-\d{2}-\d{2})/.exec(title || ''); return m ? m[1] : ''; }
   function wbFill(cfg) {
     wb.items = cfg;
@@ -1444,26 +1492,74 @@ document.addEventListener('DOMContentLoaded', function () {
     var g2 = document.createElement('optgroup'); g2.label = 'Stadt Wien, nur Wien';
     WIEN_LB.forEach(function (w) { var o = document.createElement('option'); o.value = 'wien:' + w[0]; o.textContent = 'Wien ' + w[2]; g2.appendChild(o); });
     sel.appendChild(g2);
-    if (sel.options.length) { sel.selectedIndex = 0; wb.current = sel.value; }
+    if (sel.options.length) { sel.selectedIndex = 0; wb.current = wb.esri = sel.value; }
+  }
+  function wbDrop(id) { if (map.getLayer(id)) map.removeLayer(id); if (map.getSource(id)) map.removeSource(id); }
+  function wbOpacity() { return wb.hidden ? 0 : $('wb-op').value / 100; }
+  function wbPaint() {
+    ['wayback', 'wayback2'].forEach(function (id) { if (map.getLayer(id)) map.setPaintProperty(id, 'raster-opacity', wbOpacity()); });
+    $('wb-flip').textContent = !$('l-wayback').checked ? 'Alt ↔ Neu umschalten' : wb.hidden ? 'Zeigt: neu · umschalten' : 'Zeigt: alt · umschalten';
+  }
+  function wbTiles() { return wb.items[wb.current].itemURL.replace('{level}', '{z}').replace('{row}', '{y}').replace('{col}', '{x}'); }
+  function wbSource(wien) {
+    if (!wien) return { type: 'raster', tiles: [wbTiles()], tileSize: 256, maxzoom: WB_ZMAX, attribution: 'Esri World Imagery Wayback' };
+    var src = { type: 'raster', tiles: WMTS_W(wien[0], wien[1], 'jpeg'), tileSize: 256, maxzoom: wien[3], attribution: 'Luftbild © Stadt Wien' };
+    if (wien[0] !== 'lb1971mU') src.bounds = WIEN_BOUNDS;
+    return src;
   }
   function wbApply() {
-    if (map.getLayer('wayback')) map.removeLayer('wayback');
-    if (map.getSource('wayback')) map.removeSource('wayback');
     var wien = wb.current && wb.current.indexOf('wien:') === 0 ? WIEN_LB_BY[wb.current.slice(5)] : null;
-    if (!$('l-wayback').checked || !wb.current || (!wien && !wb.items[wb.current])) { paintDots(); $('wb-date').textContent = 'Aufnahmedatum: Schicht einschalten.'; $('wb-flip').textContent = 'Alt ↔ Neu umschalten'; return; }
-    resetStat('wayback');
-    if (wien) {
-      var ws = { type: 'raster', tiles: WMTS_W(wien[0], wien[1], 'jpeg'), tileSize: 256, maxzoom: wien[3], attribution: 'Luftbild © Stadt Wien' };
-      if (wien[0] !== 'lb1971mU') ws.bounds = WIEN_BOUNDS;
-      map.addSource('wayback', ws);
-    } else {
-      var url = wb.items[wb.current].itemURL.replace('{level}', '{z}').replace('{row}', '{y}').replace('{col}', '{x}');
-      map.addSource('wayback', { type: 'raster', tiles: [url], tileSize: 256, maxzoom: 17, attribution: 'Esri World Imagery Wayback' });
-    }
-    map.addLayer({ id: 'wayback', type: 'raster', source: 'wayback', paint: { 'raster-opacity': $('wb-op').value / 100 } }, 'anchor-imagery');
-    $('wb-flip').textContent = 'Zeigt: alt · umschalten';
+    var other = wb.slot === 'wayback' ? 'wayback2' : 'wayback';
+    wbDrop(other); wb.hidden = false;
+    if (!$('l-wayback').checked || !wb.current || (!wien && !wb.items[wb.current])) { wbDrop(wb.slot); wbStop(); wbPaint(); paintDots(); $('wb-date').textContent = 'Aufnahmedatum: Schicht einschalten.'; return; }
+    // Das bisherige Bild bleibt darunter liegen, bis das neue geladen ist (wbSettle)
+    resetStat(wb.slot); resetStat(other);
+    map.addSource(other, wbSource(wien));
+    map.addLayer({ id: other, type: 'raster', source: other, paint: { 'raster-opacity': wbOpacity(), 'raster-opacity-transition': { duration: 0 } } }, 'anchor-imagery');
+    wb.slot = other;
+    wbPaint();
     wbMeta();
   }
+  function wbSettle() {
+    var old = wb.slot === 'wayback' ? 'wayback2' : 'wayback';
+    if (map.getSource(old) && map.getSource(wb.slot) && map.isSourceLoaded(wb.slot)) { wbDrop(old); resetStat(old); }
+  }
+  map.on('render', wbSettle);
+  map.on('idle', wbSettle);
+  // Liegt der ganze Ausschnitt in Wien, das Bild der Stadt nehmen, sonst Esri. Solange der Kataster lädt, ist der Ort unbekannt.
+  function wbChoose(settled) {
+    if (!wb.auto || !wb.esri || !$('l-wayback').checked) return false;
+    var inWien = BF.nurWien(map.queryRenderedFeatures({ layers: ['kg-hit'] }).map(function (f) { return f.properties.gkz; }));
+    if (inWien === null && !settled) return false;
+    var want = inWien ? WB_WIEN : wb.esri;
+    if (want === wb.current) return false;
+    wb.current = want; $('wb-release').value = want;
+    return true;
+  }
+  function wbFollow(settled) { if (wbChoose(settled)) wbApply(); }
+  map.on('moveend', function () { wbFollow(false); });
+  map.on('sourcedata', function (e) { if (e.sourceId === 'kataster' && $('l-wayback').checked && map.isSourceLoaded('kataster')) wbFollow(false); });
+  map.on('idle', function () { wbFollow(true); wbAhead(); });
+  // Esri braucht rund eine Sekunde je Kachel: Bei ruhiger Karte die Kacheln rund um den Ausschnitt in den Browser-Speicher holen
+  var WB_ZMAX = 17, WB_AHEAD_ZMIN = 14, WB_AHEAD_MAX = 60;
+  function wbStop() { if (wb.aheadAC) wb.aheadAC.abort(); wb.aheadAC = null; wb.ahead = ''; }
+  function wbAhead() {
+    if (!$('l-wayback').checked || !wb.items[wb.current] || map.getZoom() < WB_AHEAD_ZMIN || !window.AbortController) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    var b = map.getBounds(), z = Math.min(WB_ZMAX, Math.round(map.getZoom() + 1));
+    var ring = BF.ringKacheln([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], z), key = wb.current + '|' + z + '|' + ring[0];
+    if (key === wb.ahead || ring.length > WB_AHEAD_MAX) return;
+    wbStop(); wb.ahead = key;
+    var sig = (wb.aheadAC = new AbortController()).signal, url = wbTiles(), logged = false;
+    pool(ring.map(function (t) {
+      return function () {
+        if (sig.aborted) return Promise.resolve();
+        return fetch(url.replace('{z}', z).replace('{y}', t[1]).replace('{x}', t[0]), { signal: sig, headers: { accept: 'image/webp,*/*' } }).then(function (r) { return r.arrayBuffer(); })
+          .catch(function (e) { if (!isAbort(e) && !logged) { logged = true; logErr('Früheres Luftbild vorladen', e); } });
+      };
+    }), 4);
+  }
+  map.on('movestart', wbStop);
   function wbMeta() {
     clearTimeout(wb.timer);
     var my = ++wb.tok; // eine späte Antwort gehört zum alten Bild oder Ausschnitt
@@ -1489,19 +1585,17 @@ document.addEventListener('DOMContentLoaded', function () {
       }).catch(function (e) { logErr('Wayback-Aufnahmedatum', e); if (my === wb.tok) $('wb-date').textContent = 'Aufnahmedatum in Kartenmitte: nicht abrufbar.'; });
     }, 700);
   }
-  $('l-wayback').addEventListener('change', wbApply);
+  $('l-wayback').addEventListener('change', function () { wbChoose(false); wbApply(); });
   // Schneller Wechsel zwischen altem und aktuellem Luftbild: Veränderungen springen so ins Auge
   $('wb-flip').addEventListener('click', function () {
-    if (!$('l-wayback').checked) { flipBox($('l-wayback'), true); this.textContent = 'Zeigt: alt · umschalten'; return; }
-    if (!map.getLayer('wayback')) return;
-    var hidden = map.getLayoutProperty('wayback', 'visibility') === 'none';
-    vis('wayback', hidden);
-    this.textContent = hidden ? 'Zeigt: alt · umschalten' : 'Zeigt: neu · umschalten';
+    if (!$('l-wayback').checked) { flipBox($('l-wayback'), true); return; }
+    // Nur durchsichtig schalten: So lädt das frühere Bild beim Verschieben weiter mit
+    wb.hidden = !wb.hidden; wbPaint();
   });
-  $('wb-release').addEventListener('change', function () { wb.current = this.value; wbApply(); });
-  $('wb-op').addEventListener('input', function () { if (map.getLayer('wayback')) map.setPaintProperty('wayback', 'raster-opacity', this.value / 100); });
+  $('wb-release').addEventListener('change', function () { wb.auto = false; wb.current = this.value; wbApply(); });
+  $('wb-op').addEventListener('input', wbPaint);
   fetchT(WB_CONFIG, 20000).then(json).then(wbFill).catch(function (e) { logErr('Wayback-Liste', e); wbFill(WB_FALLBACK); })
-    .then(function () { if ($('l-wayback').checked) wbApply(); }) // Schalter war schon an, bevor die Liste da war
+    .then(function () { if ($('l-wayback').checked) { wbChoose(false); wbApply(); } }) // Schalter war schon an, bevor die Liste da war
     .catch(orElse('Wayback-Anzeige'));
 
   // ---------- INVEKOS (WMS) ----------
@@ -2158,6 +2252,33 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   $('copy-close').addEventListener('click', function () { var cbx = $('copybox'); if (cbx.close) cbx.close(); else cbx.removeAttribute('open'); });
 
+  // ---------- Zu einem Ort fahren ----------
+  // Weite Wege direkt springen: Ein Flug lädt alle Kacheln unterwegs mit
+  function fahreZu(o) {
+    var box = map.getContainer(), c = map.project(map.getCenter()), t = map.project(o.center);
+    var weit = BF.weiterSprung(Math.hypot(t.x - c.x, t.y - c.y), Math.abs(o.zoom - map.getZoom()), Math.max(box.clientWidth, box.clientHeight));
+    if (weit) map.easeTo(Object.assign({}, o, { duration: 0 })); else map.flyTo(o);
+  }
+  // Die Punktabfrage liest aus geladenen Kacheln: warten, bis die nötigen da sind, höchstens READY_MAX
+  var READY_MAX = 5000, goTok = 0;
+  function whenReady(cb) {
+    var need = ['kataster', 'ins'].concat(Object.keys(WS).filter(wNeeded).map(function (k) { return 'w-' + k; }));
+    var end = function () { map.off('render', check); clearTimeout(timer); cb(); };
+    var check = function () { if (need.every(function (s) { return map.isSourceLoaded(s); })) end(); };
+    var timer = setTimeout(end, READY_MAX);
+    map.on('render', check); map.triggerRepaint();
+  }
+  // Hinfahren und den Punkt dort öffnen; ein neuer Auftrag ersetzt den alten
+  function oeffneBei(o, opt) {
+    map.stop();
+    var tok = ++goTok;
+    map.once('moveend', function () {
+      if (tok !== goTok) return;
+      whenReady(function () { if (tok !== goTok) return; var p = maplibregl.LngLat.convert(o.center); showPoint({ lngLat: p, point: map.project(p) }, opt); });
+    });
+    fahreZu(o);
+  }
+
   // ---------- Klick: Grundstück und Links ----------
   var marker = new maplibregl.Marker({ color: '#00b8d4' });
   // Meldung am Punkt im gewählten Jahrgang und im Jahrgang davor
@@ -2665,7 +2786,7 @@ document.addEventListener('DOMContentLoaded', function () {
       note.addEventListener('change', function () { merkPatch(o, { note: note.value }); });
       var row = document.createElement('div'); row.className = 'links';
       var show = document.createElement('button'); show.type = 'button'; show.className = 'ghost'; show.textContent = 'Zeigen';
-      show.addEventListener('click', function () { map.flyTo({ center: [o.lng, o.lat], zoom: 17 }); if (isMobile()) setPanel(false); });
+      show.addEventListener('click', function () { ++goTok; fahreZu({ center: [o.lng, o.lat], zoom: 17 }); if (isMobile()) setPanel(false); });
       var del = document.createElement('button'); del.type = 'button'; del.className = 'ghost'; del.textContent = 'Löschen';
       del.addEventListener('click', function () {
         if (del.dataset.sure) { merkChange(function (list) { return BF.listDrop(list, BF.merkKey, BF.merkKey(o)); }); merkRender(); }
@@ -2750,8 +2871,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var row = document.createElement('div'); row.className = 'links';
       var show = document.createElement('button'); show.type = 'button'; show.className = 'ghost'; show.textContent = 'Zeigen';
       show.addEventListener('click', function () {
-        map.once('moveend', function () { setTimeout(function () { var p = maplibregl.LngLat.convert([o.lng, o.lat]); showPoint({ lngLat: p, point: map.project(p) }); }, 300); });
-        map.flyTo({ center: [o.lng, o.lat], zoom: Math.max(map.getZoom(), 16) }); if (isMobile()) setPanel(false);
+        oeffneBei({ center: [o.lng, o.lat], zoom: Math.max(map.getZoom(), 16) }); if (isMobile()) setPanel(false);
       });
       row.appendChild(show);
       var oUrl = safeUrl(o.url);
@@ -2999,8 +3119,7 @@ document.addEventListener('DOMContentLoaded', function () {
         meta.textContent = 'Bahn ' + railTxt + ' · Bus ' + busTxt + ' · Wald ' + waldTxt;
         btn.appendChild(tag); btn.appendChild(a); btn.appendChild(meta);
         btn.addEventListener('click', function () {
-          map.once('moveend', function () { setTimeout(function () { showPoint({ lngLat: { lng: c.c[0], lat: c.c[1] }, point: map.project(c.c) }); }, 400); });
-          map.flyTo({ center: c.c, zoom: Math.max(map.getZoom(), 17) });
+          oeffneBei({ center: c.c, zoom: Math.max(map.getZoom(), 17) });
           if (isMobile()) setPanel(false);
         });
         list.appendChild(btn);
@@ -3020,22 +3139,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // ---------- Ortssuche (Nominatim / OpenStreetMap): Adressen und Straßen werden markiert wie ein Klick ----------
   var GROSS = ['country', 'state', 'region', 'county', 'municipality', 'city', 'town', 'village', 'hamlet', 'suburb', 'city_district', 'district', 'borough', 'quarter', 'neighbourhood', 'postcode'];
-  var goTok = 0, qAC = null;
+  var qAC = null;
   function goTo(it) {
-    var ll = [Number(it.lon), Number(it.lat)], tok = ++goTok, done = false, mob = isMobile();
-    var mark = GROSS.indexOf(it.addresstype || it.type || '') < 0;
+    var mob = isMobile(), mark = GROSS.indexOf(it.addresstype || it.type || '') < 0;
     var z = mark ? (it.address && it.address.house_number ? 18 : 17) : 14;
-    if (mob && !mark) setPanel(false);
-    // Erst markieren, wenn die Karte am Ziel ist und die Grundstücke geladen sind
-    var go = function () {
-      if (done || tok !== goTok) return; done = true;
-      if (!mark) return;
-      var p = maplibregl.LngLat.convert(ll);
-      showPoint({ lngLat: p, point: map.project(p) }, { adresse: adrText(it.address) || it.display_name, geo: it.geojson });
-    };
-    map.once('moveend', function () { map.once('idle', go); });
-    setTimeout(go, 8000);
-    map.flyTo({ center: ll, zoom: z, offset: mob && mark ? [0, -Math.round(window.innerHeight * 0.31)] : [0, 0], duration: 1200 });
+    var o = { center: [Number(it.lon), Number(it.lat)], zoom: z, offset: mob && mark ? [0, -Math.round(window.innerHeight * 0.31)] : [0, 0], duration: 1200 };
+    if (mark) { oeffneBei(o, { adresse: adrText(it.address) || it.display_name, geo: it.geojson }); return; }
+    if (mob) setPanel(false);
+    ++goTok; fahreZu(o);
   }
   $('qf').addEventListener('submit', function (ev) {
     ev.preventDefault();

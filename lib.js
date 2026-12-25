@@ -322,11 +322,28 @@
     return list.filter(function (o, i) { return i !== at; });
   }
 
+  // Gemeindekennziffern im Ausschnitt: true = nur Wien, false = auch anderes, null = noch nichts geladen
+  function nurWien(gkzs) { return gkzs.length ? gkzs.every(function (g) { return /^9\d{4}$/.test(String(g)); }) : null; }
+  // Ein Flug lohnt nur in der Nähe: höchstens zwei Bildschirmlängen (in Pixeln) und vier Zoomstufen
+  function weiterSprung(px, zoomDiff, screenPx) { return px > 2 * screenPx || zoomDiff > 4; }
+  // Kacheln [x, y], die den Ausschnitt [West, Süd, Ost, Nord] als ein Kachel breiter Rand umgeben
+  function ringKacheln(b, z) {
+    var x0 = lon2x(b[0], z), x1 = lon2x(b[2], z), y0 = lat2y(b[3], z), y1 = lat2y(b[1], z), out = [];
+    for (var x = x0 - 1; x <= x1 + 1; x++) for (var y = y0 - 1; y <= y1 + 1; y++) if (x < x0 || x > x1 || y < y0 || y > y1) out.push([x, y]);
+    return out;
+  }
+  // Hinweis auf der Karte: was noch lädt, sonst was fehlt
+  function kartenMeldung(loading, failed) {
+    var uniq = function (l) { return l.filter(function (n, i) { return l.indexOf(n) === i; }).join(', '); };
+    return loading.length ? 'Lädt: ' + uniq(loading) + ' …' : failed.length ? 'Nicht vollständig geladen: ' + uniq(failed) : '';
+  }
+
   var BF = { NOE_BEZ: NOE_BEZ, BUNDESLAND: BUNDESLAND, landOf: landOf, bezOf: bezOf, R_EARTH: R_EARTH, RAD: RAD, hav: hav, polys: polys,
     areaCentroid: areaCentroid, inPoly: inPoly, merc: merc, gBox: gBox, gFirst: gFirst, gPoint: gPoint, WEP_STUFE: WEP_STUFE, wepStufe: wepStufe,
     safeUrl: safeUrl, noFormula: noFormula, asText: asText, wienBezGkz: wienBezGkz,
     zahl: zahl, candLimits: candLimits, candPass: candPass, ivText: ivText, listStore: listStore, merkKey: merkKey, listPatch: listPatch, listDrop: listDrop,
     lon2x: lon2x, lat2y: lat2y, tileBox: tileBox, cutRing: cutRing, wholeFlaechen: wholeFlaechen, isAbort: isAbort, tag: tag, wmsMap: wmsMap,
-    klimaEndjahr: klimaEndjahr, klimaMittel: klimaMittel, bauStand: bauStand, nachtrag: nachtrag };
+    klimaEndjahr: klimaEndjahr, klimaMittel: klimaMittel, bauStand: bauStand, nachtrag: nachtrag,
+    nurWien: nurWien, weiterSprung: weiterSprung, ringKacheln: ringKacheln, kartenMeldung: kartenMeldung };
   if (typeof module === 'object' && module.exports) module.exports = BF; else root.BF = BF;
 })(typeof window !== 'undefined' ? window : this);
