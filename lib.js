@@ -101,8 +101,75 @@
   // Wien: Bezirks-Gemeindekennziffer aus der Postleitzahl (1120 -> 91201); sonst null
   function wienBezGkz(plz) { var m = /^1(0[1-9]|1\d|2[0-3])0$/.exec(String(plz || '').trim()); return m ? '9' + m[1] + '01' : null; }
 
+  // Zahl in deutscher Schreibweise ("50.000", "1.500,5"): leer -> null, nicht lesbar -> NaN
+  function zahl(text) {
+    var s = String(text == null ? '' : text).replace(/\s+/g, '');
+    if (!s) return null;
+    if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+    return /^\d+([.,]\d+)?$/.test(s) ? Number(s.replace(',', '.')) : NaN;
+  }
+
+  // Weiter reicht die Suche nach Bahn, Bus und Wald nicht: Der Umkreis würde zu viele Kacheln brauchen
+  var CAND_FELDER = { area: ['Mindestfläche', 0], rail: ['Bahnhof', 15000], bus: ['Bus', 3000], wald: ['Wald', 3000] };
+  // Eingaben der Kandidatensuche prüfen: { area, rail, bus, wald } oder { error }; leer und 0 = kein Filter
+  function candLimits(raw) {
+    var lim = {};
+    for (var k in CAND_FELDER) {
+      var name = CAND_FELDER[k][0], max = CAND_FELDER[k][1], v = zahl(raw[k]);
+      if (v !== v) return { error: name + ': „' + raw[k] + '“ ist keine Zahl.' };
+      if (max && v > max) return { error: name + ': höchstens ' + String(max).replace(/(\d{3})$/, '.$1') + ' m möglich, weiter reicht die Suche nicht.' };
+      lim[k] = v || null;
+    }
+    return lim;
+  }
+
+  // Kandidat c gegen die Abstandsfilter lim; false = im Suchumkreis nichts gefunden (wald 0 = angrenzend)
+  function candPass(c, lim) {
+    return !(lim.rail && c.rail === false) && !(lim.bus && c.bus === false) && !(lim.wald && c.wald === false);
+  }
+
+  // hit.prev: null = Vorjahr nicht abrufbar; prevLbl leer = es gibt keinen älteren Jahrgang
+  function ivText(hit, nowLbl, prevLbl) {
+    if (hit.now) return 'ja (' + nowLbl + ')';
+    if (!prevLbl) return 'nein';
+    if (hit.prev == null) return 'nein (Vorjahr ' + prevLbl + ' nicht abrufbar)';
+    return hit.prev ? 'nein, ' + prevLbl + ' noch gemeldet' : 'nein';
+  }
+
+  // Liste im Browser-Speicher. Vor jeder Änderung read() rufen: Ein zweiter Tab kann inzwischen geschrieben haben.
+  // Scheitert das Speichern, gilt die Liste im Arbeitsspeicher weiter.
+  function listStore(storage, key) {
+    var mem = [], inStorage = true;
+    return {
+      read: function () {
+        if (!inStorage) return mem;
+        try {
+          var list = JSON.parse(storage.getItem(key) || '[]');
+          mem = Array.isArray(list) ? list.filter(function (o) { return !!o && typeof o === 'object'; }) : [];
+        } catch (e) { mem = []; }
+        return mem;
+      },
+      write: function (list) {
+        mem = list;
+        try { storage.setItem(key, JSON.stringify(list)); inStorage = true; } catch (e) { inStorage = false; }
+        return inStorage;
+      }
+    };
+  }
+  function merkKey(o) { return o.gnr ? 'g:' + (o.kgnr || '') + '/' + o.gnr : 'p:' + o.lat + ',' + o.lng; }
+  function listIndex(list, keyOf, key) { return list.map(keyOf).indexOf(key); }
+  function listPatch(list, keyOf, key, patch) {
+    var at = listIndex(list, keyOf, key);
+    return list.map(function (o, i) { return i === at ? Object.assign({}, o, patch) : o; });
+  }
+  function listDrop(list, keyOf, key) {
+    var at = listIndex(list, keyOf, key);
+    return list.filter(function (o, i) { return i !== at; });
+  }
+
   var BF = { NOE_BEZ: NOE_BEZ, BUNDESLAND: BUNDESLAND, landOf: landOf, bezOf: bezOf, R_EARTH: R_EARTH, RAD: RAD, hav: hav, polys: polys,
     areaCentroid: areaCentroid, inPoly: inPoly, merc: merc, gBox: gBox, gFirst: gFirst, gPoint: gPoint, WEP_STUFE: WEP_STUFE, wepStufe: wepStufe,
-    safeUrl: safeUrl, noFormula: noFormula, asText: asText, wienBezGkz: wienBezGkz };
+    safeUrl: safeUrl, noFormula: noFormula, asText: asText, wienBezGkz: wienBezGkz,
+    zahl: zahl, candLimits: candLimits, candPass: candPass, ivText: ivText, listStore: listStore, merkKey: merkKey, listPatch: listPatch, listDrop: listDrop };
   if (typeof module === 'object' && module.exports) module.exports = BF; else root.BF = BF;
 })(typeof window !== 'undefined' ? window : this);

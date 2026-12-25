@@ -12,7 +12,7 @@ Schrift: Barlow von The Barlow Project Authors, SIL Open Font License 1.1 (siehe
 
 ## Aufbau und Tests
 
-`index.html` enthält Oberfläche und Kartenlogik. Reine Rechenfunktionen (Bundesland und Bezirk aus der Gemeindekennziffer, Wiener Bezirk aus der Postleitzahl, Geometrie, Schutz gegen Excel-Formeln, Link-Prüfung, WEP-Stufen) liegen in `lib.js`. Die Tests laufen ohne Abhängigkeiten mit Node 22:
+`index.html` enthält Oberfläche und Kartenlogik. Reine Rechenfunktionen (Bundesland und Bezirk aus der Gemeindekennziffer, Wiener Bezirk aus der Postleitzahl, Geometrie, Schutz gegen Excel-Formeln, Link-Prüfung, WEP-Stufen, Prüfung der Kandidaten-Filter, Speicher für Merkliste und Inserate) liegen in `lib.js`. Die Tests laufen ohne Abhängigkeiten mit Node 22:
 
 ```
 node --test test/*.test.js

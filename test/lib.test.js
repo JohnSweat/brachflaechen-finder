@@ -96,3 +96,86 @@ test('merc: Web-Mercator', () => {
   assert.ok(Math.abs(m[0]) < 1e-6 && Math.abs(m[1]) < 1e-6);
   assert.ok(Math.abs(BF.merc(180, 0)[0] - 20037508.34) < 1e-3);
 });
+
+test('zahl: deutsche Schreibweise mit Tausenderpunkt und Komma', () => {
+  assert.equal(BF.zahl('300'), 300);
+  assert.equal(BF.zahl('50.000'), 50000);
+  assert.equal(BF.zahl('1.250.000'), 1250000);
+  assert.equal(BF.zahl(' 2 000 '), 2000);
+  assert.equal(BF.zahl('1.500,5'), 1500.5);
+  assert.equal(BF.zahl('0.5'), 0.5);
+  assert.equal(BF.zahl('0,5'), 0.5);
+});
+
+test('zahl: leer ist null, Unlesbares ist NaN', () => {
+  assert.equal(BF.zahl(''), null);
+  assert.equal(BF.zahl('   '), null);
+  for (const s of ['abc', '50.00.0', '-5', '1,2,3', '300 m']) assert.ok(Number.isNaN(BF.zahl(s)), s);
+});
+
+test('candPass: Abstandsfilter lassen nur Treffer im Umkreis durch', () => {
+  const nah = { rail: { d: 500 }, bus: { d: 80 }, wald: 0 }, fern = { rail: false, bus: false, wald: false };
+  assert.equal(BF.candPass(fern, {}), true);
+  assert.equal(BF.candPass(nah, { rail: 2000, bus: 100, wald: 50 }), true);
+  assert.equal(BF.candPass(fern, { rail: 2000 }), false);
+  assert.equal(BF.candPass(fern, { bus: 100 }), false);
+  assert.equal(BF.candPass(fern, { wald: 50 }), false);
+});
+
+test('ivText: Ausfall des Vorjahrs steht dabei und wird nicht zu einem glatten Nein', () => {
+  assert.equal(BF.ivText({ now: true, prev: null }, '2026', '2025'), 'ja (2026)');
+  assert.equal(BF.ivText({ now: false, prev: true }, '2026', '2025'), 'nein, 2025 noch gemeldet');
+  assert.equal(BF.ivText({ now: false, prev: false }, '2026', '2025'), 'nein');
+  assert.equal(BF.ivText({ now: false, prev: null }, '2026', '2025'), 'nein (Vorjahr 2025 nicht abrufbar)');
+  assert.equal(BF.ivText({ now: false, prev: null }, '2015', ''), 'nein');
+});
+
+// Speicher wie localStorage; full: Schreiben schlägt fehl (voll oder gesperrt)
+const fakeStorage = (full) => {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { if (full) throw new Error('voll'); m.set(k, v); } };
+};
+
+test('listStore: zwei Tabs verlieren keine Einträge', () => {
+  const st = fakeStorage(), a = BF.listStore(st, 'x'), b = BF.listStore(st, 'x');
+  a.read(); b.read();
+  a.write(a.read().concat({ gnr: '1' }));
+  b.write(b.read().concat({ gnr: '2' }));
+  assert.deepEqual(a.read(), [{ gnr: '1' }, { gnr: '2' }]);
+});
+
+test('listStore: scheitert das Speichern, bleibt die Liste im Tab erhalten', () => {
+  for (const st of [fakeStorage(true), null]) {
+    const s = BF.listStore(st, 'x');
+    assert.equal(s.write([{ gnr: '1' }]), false);
+    assert.deepEqual(s.read(), [{ gnr: '1' }]);
+  }
+});
+
+test('listStore: unlesbarer Inhalt ergibt nur brauchbare Einträge', () => {
+  const st = fakeStorage(), s = BF.listStore(st, 'x');
+  for (const [raw, want] of [['{kaputt', []], ['{"a":1}', []], ['[null,{"gnr":"1"},7]', [{ gnr: '1' }]]]) {
+    st.setItem('x', raw);
+    assert.deepEqual(s.read(), want);
+  }
+});
+
+test('merkKey: Grundstück über KG und Nummer, sonst über die Stelle', () => {
+  assert.equal(BF.merkKey({ gnr: '12/3', kgnr: '06001', lat: 48, lng: 16 }), BF.merkKey({ gnr: '12/3', kgnr: '06001', lat: 1, lng: 2 }));
+  assert.notEqual(BF.merkKey({ gnr: '1', kgnr: '06001' }), BF.merkKey({ gnr: '1', kgnr: '06002' }));
+  assert.notEqual(BF.merkKey({ lat: 48, lng: 16 }), BF.merkKey({ lat: 48, lng: 17 }));
+});
+
+test('listPatch und listDrop ändern genau einen Eintrag und nicht die Eingabe', () => {
+  const key = (o) => o.id, list = Object.freeze([Object.freeze({ id: 'a', note: '' }), Object.freeze({ id: 'b', note: '' }), Object.freeze({ id: 'b', note: 'zweiter' })]);
+  assert.deepEqual(BF.listPatch(list, key, 'b', { note: 'neu' }).map((o) => o.note), ['', 'neu', 'zweiter']);
+  assert.deepEqual(BF.listDrop(list, key, 'b').map((o) => o.note), ['', 'zweiter']);
+  assert.deepEqual(BF.listDrop(list, key, 'fehlt'), list);
+});
+
+test('candLimits: Eingaben prüfen statt still kappen oder übergehen', () => {
+  assert.deepEqual(BF.candLimits({ area: '50.000', rail: '', bus: '600', wald: '0' }), { area: 50000, rail: null, bus: 600, wald: null });
+  assert.match(BF.candLimits({ area: '300', rail: '', bus: '9000', wald: '' }).error, /Bus.*3\.000 m/);
+  assert.match(BF.candLimits({ area: '300', rail: '15.001', bus: '', wald: '' }).error, /Bahnhof.*15\.000 m/);
+  assert.match(BF.candLimits({ area: 'viel', rail: '', bus: '', wald: '' }).error, /Mindestfläche.*keine Zahl/);
+});
